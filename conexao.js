@@ -4,7 +4,7 @@
 //  - Detecta quando ela volta: atualiza os arquivos guardados, renova a data da sincronização
 //    e avisa as telas abertas (sync.js) para se atualizarem.
 (function () {
-  var CH = "sistid-sincronizacao", TEMPO = 4000, INTERVALO = 15000;
+  var CH = "sistid-sincronizacao", TEMPO = 4000, INTERVALO = 4000;
   var online = navigator.onLine !== false, timer = null, aviso = null;
   window.__sistidOnline = online;
 
@@ -39,21 +39,24 @@
     aviso = document.createElement("div");
     aviso.className = "aviso-offline"; aviso.hidden = true;
     aviso.setAttribute("role", "status"); aviso.setAttribute("aria-live", "polite");
-    aviso.innerHTML = '<div class="av-txt"><b>Você está desconectado</b><p></p></div>' +
+    aviso.innerHTML = '<div class="av-txt"><b></b><p></p></div>' +
       '<button type="button" aria-label="Fechar aviso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>';
     aviso.querySelector("button").addEventListener("click", fechar);
     document.body.appendChild(aviso);
   }
   function fechar() { if (aviso) aviso.hidden = true; clearTimeout(timer); }
-  function mostrarAviso() {
+  function mostrar(titulo, texto) {
     if (!aviso) criarAviso();
-    var u = ultima();
-    aviso.querySelector("p").textContent = u && !isNaN(u)
-      ? "Você continua vendo os dados da última sincronização, de " + fmt(u) + "."
-      : "Você continua vendo os dados já carregados neste aparelho.";
+    aviso.querySelector("b").textContent = titulo;
+    aviso.querySelector("p").textContent = texto;
     aviso.hidden = false;
     clearTimeout(timer); timer = setTimeout(fechar, TEMPO);
   }
+  function textoDados(prefixo) {
+    var u = ultima();
+    return u && !isNaN(u) ? prefixo + fmt(u) + "." : "Você continua vendo os dados já carregados neste aparelho.";
+  }
+  function mostrarOffline() { mostrar("Você está desconectado", textoDados("Você continua vendo os dados da última sincronização, de ")); }
 
   // ---- avisa as telas (iframes) ----
   function avisarTelas(sync, alterados) {
@@ -65,7 +68,7 @@
   // ---- teste real de conexão (o navegador às vezes diz "online" sem internet) ----
   function verificar() {
     if (navigator.onLine === false) return Promise.resolve(false);
-    var ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(function () { ctl.abort(); }, 5000);
+    var ctl = window.AbortController ? new AbortController() : null, t = ctl && setTimeout(function () { ctl.abort(); }, 3000);
     return fetch("sw.js?ping=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
       .then(function (r) { clearTimeout(t); return r.status < 500; })
       .catch(function () { clearTimeout(t); return false; });
@@ -100,17 +103,32 @@
     });
   }
 
-  function definir(novo) {
-    if (novo === online) return;
-    online = novo; window.__sistidOnline = novo;
-    avisarTelas(false);
-    if (!novo) mostrarAviso(); else { fechar(); sincronizarAgora(); }
+  // Caiu: avisa NA HORA (sem esperar teste algum)
+  function cair() {
+    if (!online) return;
+    online = false; window.__sistidOnline = false;
+    avisarTelas(false); mostrarOffline();
   }
+  // Voltou: avisa NA HORA e confirma/atualiza em seguida (se a confirmação falhar, volta para offline)
+  function voltar() {
+    if (online) return;
+    online = true; window.__sistidOnline = true;
+    avisarTelas(false);
+    mostrar("Conexão restabelecida", "Atualizando os dados…");
+    verificar().then(function (ok) {
+      if (!ok) { cair(); return; }
+      return sincronizarAgora().then(function () {
+        if (online && aviso && !aviso.hidden) aviso.querySelector("p").textContent = textoDados("Dados atualizados em ");
+      });
+    });
+  }
+  function checar() { verificar().then(function (ok) { ok ? voltar() : cair(); }); }
 
-  window.addEventListener("offline", function () { definir(false); });
-  window.addEventListener("online", function () { verificar().then(definir); });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) verificar().then(definir); });
-  setInterval(function () { if (!document.hidden) verificar().then(definir); }, INTERVALO);
+  window.addEventListener("offline", cair);
+  window.addEventListener("online", voltar);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) checar(); });
+  // Rede que cai sem o navegador perceber (Wi-Fi sem internet): teste curto e frequente
+  setInterval(function () { if (!document.hidden) checar(); }, INTERVALO);
 
   // Telas que terminam de carregar perguntam como está a conexão
   window.addEventListener("message", function (e) {
@@ -118,6 +136,6 @@
   });
 
   // Abriu o site já sem internet? Mostra o aviso também.
-  if (!online) { var iniciar = function () { mostrarAviso(); }; document.body ? iniciar() : document.addEventListener("DOMContentLoaded", iniciar); }
-  else verificar().then(definir);
+  if (!online) { online = true; window.__sistidOnline = true; var ini = function () { cair(); }; document.body ? ini() : document.addEventListener("DOMContentLoaded", ini); }
+  else checar();
 })();
