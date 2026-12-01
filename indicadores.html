@@ -72,7 +72,7 @@
             <tbody id="linhas"></tbody>
           </table>
         </div>
-        <div class="rodape-tab"><span id="r-tab"></span><span class="pag">‹ <span class="atual-pg">1</span> ›</span></div>
+        <div class="rodape-tab"><span id="r-tab"></span><span class="rodape-dir"><button type="button" class="btn-inat" id="btn-inativas">Ver metas inativas</button><span class="pag">‹ <span class="atual-pg">1</span> ›</span></span></div>
       </section>
 
       <section class="card" id="painel" aria-live="polite">
@@ -141,26 +141,44 @@
       </section>
       <section class="jan-sec"><h3>Observações</h3><p class="jan-obs" id="m-obs"></p></section>
       <div class="jan-rod jan-rod-del" id="m-rod">
-        <button type="button" class="botao sec perigo" id="m-excluir">Excluir meta</button>
+        <button type="button" class="botao sec" id="m-inativar">Inativar meta</button>
         <button type="button" class="botao" data-fechar>Fechar</button>
       </div>
-      <div class="jan-confirma" id="m-confirma" role="alertdialog" aria-labelledby="m-conf-t" aria-describedby="m-conf-txt" hidden>
-        <p><b id="m-conf-t">Excluir esta meta?</b> <span id="m-conf-txt"></span></p>
+      <div class="jan-confirma jan-confirma-inat" id="m-confirma" role="alertdialog" aria-labelledby="m-conf-t" aria-describedby="m-conf-txt" hidden>
+        <p><b id="m-conf-t">Inativar esta meta?</b> <span id="m-conf-txt"></span></p>
         <p class="erro" id="m-conf-erro" role="alert" hidden></p>
         <div class="jan-confirma-acoes">
           <button type="button" class="botao sec" id="m-conf-nao">Cancelar</button>
-          <button type="button" class="botao perigo" id="m-conf-sim">Sim, excluir</button>
+          <button type="button" class="botao" id="m-conf-sim">Sim, inativar</button>
         </div>
       </div>
+    </div>
+  </dialog>
+
+  <dialog class="janela janela-inat" id="modal-inativas" aria-labelledby="inat-titulo">
+    <div class="jan-int">
+      <div class="jan-cab">
+        <div><div class="modulo-etq">METAS INATIVAS</div><h2 id="inat-titulo">Metas inativas</h2></div>
+        <button type="button" class="jan-x" data-fechar-inat aria-label="Fechar">✕</button>
+      </div>
+      <p class="jan-ajuda" style="margin:12px 0 0">Metas inativas não têm status e não entram em nenhuma contagem, inclusive a da Visão geral. O progresso exibido é o que a meta tinha quando foi inativada. Reative uma meta para ela voltar à lista.</p>
+      <div class="rolagem">
+        <table class="tab-inat">
+          <thead><tr><th>Meta</th><th>Progresso na inativação</th><th>Data de criação</th><th>Data de inativação</th><th>Prazo</th><th></th></tr></thead>
+          <tbody id="linhas-inat"></tbody>
+        </table>
+      </div>
+      <div class="jan-rod"><button type="button" class="botao" data-fechar-inat>Fechar</button></div>
     </div>
   </dialog>
 
   <dialog class="janela janela-form" id="modal-meta" aria-labelledby="f-titulo">
     <form class="jan-int" id="form-meta" novalidate>
       <div class="jan-cab">
-        <div><div class="modulo-etq">NOVA META</div><h2 id="f-titulo">Adicionar meta</h2></div>
+        <div><div class="modulo-etq" id="f-etq">NOVA META</div><h2 id="f-titulo">Adicionar meta</h2></div>
         <button type="button" class="jan-x" data-fechar-meta aria-label="Fechar">✕</button>
       </div>
+      <p class="ajuda" id="f-reativar-aj" hidden style="margin:12px 0 0">Os dados da meta inativa já vêm preenchidos. Altere o que quiser e confirme para reativá-la. O progresso já registrado é mantido (se você trocar o indicador, ele recomeça do zero).</p>
 
       <div class="campo">
         <label for="f-cat">Categoria <b class="req">*</b></label>
@@ -227,16 +245,24 @@
         <p class="erro" id="e-resp" role="alert" hidden></p>
       </div>
 
+      <div class="campo-duo">
+        <div class="campo">
+          <label for="f-prazo">Prazo <span class="opc">(opcional)</span></label>
+          <input type="date" id="f-prazo" aria-describedby="e-prazo">
+          <p class="erro" id="e-prazo" role="alert" hidden></p>
+        </div>
+      </div>
+
       <div class="jan-rod jan-rod-form">
         <button type="button" class="botao sec" data-fechar-meta>Cancelar</button>
-        <button type="submit" class="botao">Adicionar meta</button>
+        <button type="submit" class="botao" id="f-enviar">Adicionar meta</button>
       </div>
     </form>
   </dialog>
 
   <div class="toast" id="toast-meta" role="status" aria-live="polite" hidden><span id="toast-txt"></span><button type="button" aria-label="Fechar aviso" id="toast-x">✕</button></div>
 
-  <script src="anim.js"></script>
+  <script src="core.js"></script>
   <script>
     var fmtN = function (n) { return n.toLocaleString("pt-BR"); };
 
@@ -325,7 +351,7 @@
 
     // Categorias disponíveis no cadastro de metas; os nomes vêm de CATS
     var CATS_FORM = ["gat", "eco", "soc", "gov", "pol"];
-    var CH_METAS = "sistid-metas", CH_IND = "sistid-indicadores-novos", CH_PROG = "sistid-progresso", CH_EXC = "sistid-metas-excluidas", CH_RESUMO = "sistid-resumo-metas";
+    var CH_METAS = "sistid-metas", CH_IND = "sistid-indicadores-novos", CH_PROG = "sistid-progresso", CH_EXC = "sistid-metas-excluidas", CH_INAT = "sistid-metas-inativas", CH_RESUMO = "sistid-resumo-metas";
     var UNIDS = {
       "Número absoluto": { pre: "", suf: "" }, "Percentual (%)": { pre: "", suf: "%" },
       "Valor em reais (R$)": { pre: "R$ ", suf: "" }, "Hectares (ha)": { pre: "", suf: " ha" }
@@ -355,10 +381,29 @@
       if (!Array.isArray(m.historico) || !m.historico.length) m.historico = [{ em: m.criadaEm, valor: m.realizado }];
     });
 
+    // Metas inativas: [ { chave, tipo: "cadastrada"|"pactuada", origemId, inativadaEm, meta: { ...campos de meta cadastrada, prazo } } ]
+    // Perdem o status e saem da lista e de todas as contagens (inclusive o resumo lido pela Visão geral) até serem reativadas.
+    var inativas = lerLS(CH_INAT, []);
+    if (!Array.isArray(inativas)) inativas = [];
+    inativas = inativas.filter(function (r) { return r && r.chave && r.inativadaEm && r.meta && r.meta.cat && typeof r.meta.valor === "number" && r.meta.criadaEm; });
+    inativas.forEach(function (r) {
+      var m = r.meta;
+      if (typeof m.realizado !== "number") m.realizado = 0;
+      if (!m.atualizadoEm) m.atualizadoEm = m.criadaEm;
+      if (!Array.isArray(m.historico) || !m.historico.length) m.historico = [{ em: m.criadaEm, valor: m.realizado }];
+    });
+    // As metas pactuadas (pré-cadastradas) não trazem data de criação: considera-se o início do período monitorado
+    var CRIADA_PACTUADA = new Date(2026, 0, 1, 12).toISOString();
+
     // ---- Utilitários ----
     function fmtData(d) { return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear(); }
     function fmtDM(d) { return p2(d.getDate()) + "/" + p2(d.getMonth() + 1); }
     function p2(n) { return n < 10 ? "0" + n : "" + n; }
+    // Datas em texto: "2026-06-30" (campo de data) <-> "30/06/2026"
+    function fmtPrazo(iso) { var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return p ? p[3] + "/" + p[2] + "/" + p[1] : ""; }
+    function prazoIso(dmy) { var p = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dmy || ""); return p ? p[3] + "-" + p[2] + "-" + p[1] : ""; }
+    function isoDeDMY(dmy) { var p = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dmy || ""); return p ? new Date(+p[3], +p[2] - 1, +p[1], 12).toISOString() : new Date().toISOString(); }
+    function dataLocalIso(d) { d = new Date(d); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function t(id, txt) { document.getElementById(id).textContent = txt; }
     function catPorId(cid) { return CATS.filter(function (c) { return c.id === cid; })[0]; }
@@ -419,7 +464,7 @@
       var h = m.historico.slice(-6), vals = h.map(function (x) { return x.valor; }),
           top = Math.max(m.valor, Math.max.apply(null, vals)), passo = passoBom(top / 3), u = { pre: m.pre, suf: m.suf },
           pct = pctDe(m.realizado, m.valor), s = statusPor(pct);
-      return { id: m.id, nova: true, titulo: m.indNome, desc: descMeta(m), prefixo: m.pre, sufixo: m.suf, un: u,
+      return { id: m.id, nova: true, reativada: !!m.reativadaEm, titulo: m.indNome, desc: descMeta(m), prefixo: m.pre, sufixo: m.suf, un: u,
         min: 0, max: Math.ceil(top / passo) * passo, passo: passo, metaVal: m.valor, serie: vals,
         labels: h.map(function (x) { return fmtDM(new Date(x.em)); }),
         meta: fmtU(m.valor, u), res: fmtU(m.realizado, u), real: m.realizado, alc: pct + "%", cls: s.cls, st: s.st,
@@ -432,8 +477,8 @@
     function X(id) {
       var m = metaPorId(id), x, r = {}, k, pr;
       if (m) {
-        return { metaTxt: "Atingir " + fmtU(m.valor, { pre: m.pre, suf: m.suf }) + " · meta cadastrada em " + fmtData(new Date(m.criadaEm)) + ".",
-          atual: fmtData(new Date(m.atualizadoEm)), resp: m.resp, prazoRot: "Data de criação", prazo: fmtData(new Date(m.criadaEm)),
+        return { metaTxt: "Atingir " + fmtU(m.valor, { pre: m.pre, suf: m.suf }) + " · meta cadastrada em " + fmtData(new Date(m.criadaEm)) + (m.reativadaEm ? " e reativada em " + fmtData(new Date(m.reativadaEm)) : "") + ".",
+          atual: fmtData(new Date(m.atualizadoEm)), resp: m.resp, prazoRot: m.prazo ? "Prazo" : "Data de criação", prazo: m.prazo ? fmtPrazo(m.prazo) : fmtData(new Date(m.criadaEm)),
           obs: m.realizado > 0 ? "Sem observações registradas." : "Meta recém-cadastrada, ainda sem progresso. Atualize o realizado conforme as ações forem concluídas.",
           manual: m.historico.length > 1 ? m.atualizadoEm : null };
       }
@@ -449,7 +494,8 @@
     var tbody = document.getElementById("linhas");
     var cat = null, linhas = [], atual = null, abertoId = null;
 
-    function idsDaCat(c) { return c.ind.filter(function (i) { return excluidas.indexOf(i) < 0; }).concat(metas.filter(function (m) { return m.cat === c.id; }).map(function (m) { return m.id; })); }
+    function pactuadaInativa(i) { return inativas.some(function (r) { return r.tipo === "pactuada" && r.origemId === i; }); }
+    function idsDaCat(c) { return c.ind.filter(function (i) { return excluidas.indexOf(i) < 0 && !pactuadaInativa(i); }).concat(metas.filter(function (m) { return m.cat === c.id; }).map(function (m) { return m.id; })); }
     function y(d, v) { return 160 - (v - d.min) / (d.max - d.min) * 140; }
     function serie(d) {
       var lb = d.labels || meses;
@@ -503,7 +549,7 @@
 
     function linhaHtml(id) {
       var d = E(id), a = parseInt(d.alc, 10);
-      return '<tr data-id="' + id + '" data-cls="' + d.cls + '" tabindex="0"><td><b>' + esc(d.titulo) + '</b>' + (d.nova ? ' <span class="tag-nova">Nova meta</span>' : '') + '<small></small></td><td>' + esc(d.meta) + '</td><td>' + esc(d.res) +
+      return '<tr data-id="' + id + '" data-cls="' + d.cls + '" tabindex="0"><td><b>' + esc(d.titulo) + '</b>' + (d.nova ? ' <span class="tag-nova">' + (d.reativada ? 'Reativada' : 'Nova meta') + '</span>' : '') + '<small></small></td><td>' + esc(d.meta) + '</td><td>' + esc(d.res) +
         '</td><td><div class="prog"><i style="--p:' + Math.min(a, 100) + '%"></i>' + d.alc + '</div></td><td><span class="badge ' + d.cls + '" style="margin:0">● ' + d.st +
         '</span></td><td>' + d.atual + '</td><td><button type="button" class="lnk" data-detalhes>Detalhes →</button></td></tr>';
     }
@@ -575,6 +621,7 @@
       selecionar(manter && ids.indexOf(antes) >= 0 ? antes : ids[0]); // o primeiro já vem selecionado, como no Figma
       aplicarBusca();
       publicarResumo();
+      atualizarBotaoInativas();
     }
 
     // ---- Janela de detalhes + atualização de progresso ----
@@ -628,46 +675,79 @@
     document.getElementById("m-salvar").addEventListener("click", salvarProgresso);
     document.getElementById("m-real").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); salvarProgresso(); } });
 
-    // ---- Excluir meta (com confirmação na própria janela) ----
+    // ---- Inativar meta (com confirmação na própria janela) ----
     function fecharConfirmacao() {
       document.getElementById("m-confirma").hidden = true;
       document.getElementById("m-rod").hidden = false;
       var er = document.getElementById("m-conf-erro"); er.textContent = ""; er.hidden = true;
     }
-    function pedirExclusao() {
+    function pedirInativacao() {
       var d = E(abertoId);
-      t("m-conf-txt", "“" + d.titulo + "” será removida da lista de metas. Essa ação não pode ser desfeita.");
+      t("m-conf-txt", "“" + d.titulo + "” sai da lista e de todas as contagens (inclusive da Visão geral) e perde o status. Você pode reativá-la depois em “Ver metas inativas”.");
       document.getElementById("m-rod").hidden = true;
       document.getElementById("m-confirma").hidden = false;
       document.getElementById("m-conf-nao").focus(); // o foco começa no botão seguro
     }
-    function excluirMeta() {
-      var id = abertoId, m = metaPorId(id), titulo = E(id).titulo, ok, i, antProg;
-      if (m) {
-        // Meta cadastrada pelo usuário: sai da lista de metas
-        i = metas.indexOf(m); metas.splice(i, 1);
-        ok = gravarLS(CH_METAS, metas);
-        if (!ok) metas.splice(i, 0, m);
-      } else {
-        // Meta pactuada (pré-cadastrada): fica registrada como excluída e o ajuste manual de progresso é descartado
-        antProg = prog[id]; excluidas.push(id); delete prog[id];
-        ok = gravarLS(CH_EXC, excluidas) && gravarLS(CH_PROG, prog);
-        if (!ok) { excluidas.pop(); if (antProg) prog[id] = antProg; gravarLS(CH_EXC, excluidas); gravarLS(CH_PROG, prog); }
-      }
+    // Cópia das listas para desfazer tudo se o navegador não conseguir gravar
+    function copiaListas() { return { metas: metas.slice(), inativas: inativas.slice(), excl: excluidas.slice() }; }
+    function restaurarListas(bk) {
+      metas = bk.metas; inativas = bk.inativas; excluidas = bk.excl;
+      gravarLS(CH_METAS, metas); gravarLS(CH_INAT, inativas); gravarLS(CH_EXC, excluidas);
+    }
+    // Meta pactuada (pré-cadastrada) no mesmo formato das metas cadastradas, para poder ser reativada e editada
+    function fotoPactuada(id) {
+      var e = efExistente(id), x = DET[id], pr = prog[id], hist = [];
+      e.serie.forEach(function (v, k) { hist.push({ em: new Date(2026, k + 1, 0, 12).toISOString(), valor: v }); });
+      return { id: null, cat: CATS.filter(function (c) { return c.ind.indexOf(id) >= 0; })[0].id, indId: id, indNome: e.titulo,
+        valor: e.metaVal, pre: e.un.pre, suf: e.un.suf, resp: x.resp, prazo: prazoIso(x.prazo), criadaEm: CRIADA_PACTUADA,
+        realizado: e.real, atualizadoEm: pr && pr.atualizadoEm ? pr.atualizadoEm : isoDeDMY(x.atual), historico: hist };
+    }
+    function inativarMeta() {
+      var id = abertoId, m = metaPorId(id), titulo = E(id).titulo, agora = new Date().toISOString(), bk = copiaListas(), rec, ok;
+      rec = { chave: "inat-" + Date.now() + "-" + id, tipo: m ? "cadastrada" : "pactuada", origemId: id, inativadaEm: agora,
+        meta: m ? JSON.parse(JSON.stringify(m)) : fotoPactuada(id) };
+      if (m) metas.splice(metas.indexOf(m), 1);
+      inativas.push(rec);
+      ok = gravarLS(CH_INAT, inativas) && (!m || gravarLS(CH_METAS, metas));
       if (!ok) {
+        restaurarListas(bk);
         var er = document.getElementById("m-conf-erro");
-        er.textContent = "Não foi possível excluir a meta (armazenamento do navegador indisponível ou cheio).";
+        er.textContent = "Não foi possível inativar a meta (armazenamento do navegador indisponível ou cheio).";
         er.hidden = false;
         return;
       }
       if (window.sincronizar) window.sincronizar();
       modal.close();
       renderCat(cat.id, true);
-      aviso("Meta “" + titulo + "” excluída.");
+      aviso("Meta “" + titulo + "” inativada. Para reativá-la, use “Ver metas inativas”.");
     }
-    document.getElementById("m-excluir").addEventListener("click", pedirExclusao);
-    document.getElementById("m-conf-nao").addEventListener("click", function () { fecharConfirmacao(); document.getElementById("m-excluir").focus(); });
-    document.getElementById("m-conf-sim").addEventListener("click", excluirMeta);
+    document.getElementById("m-inativar").addEventListener("click", pedirInativacao);
+    document.getElementById("m-conf-nao").addEventListener("click", function () { fecharConfirmacao(); document.getElementById("m-inativar").focus(); });
+    document.getElementById("m-conf-sim").addEventListener("click", inativarMeta);
+
+    // ---- Metas inativas: janela sobreposta com a lista e a opção de reativar ----
+    var dlgInat = document.getElementById("modal-inativas"), tbInat = document.getElementById("linhas-inat"), btnInat = document.getElementById("btn-inativas");
+    function atualizarBotaoInativas() { btnInat.textContent = "Ver metas inativas" + (inativas.length ? " (" + inativas.length + ")" : ""); }
+    function renderInativas() {
+      var lista = inativas.slice().sort(function (a, b) { return new Date(b.inativadaEm) - new Date(a.inativadaEm); });
+      tbInat.innerHTML = lista.length ? lista.map(function (r) {
+        var m = r.meta, c = catPorId(m.cat), u = { pre: m.pre, suf: m.suf }, pct = pctDe(m.realizado, m.valor);
+        return '<tr data-chave="' + esc(r.chave) + '"><td><b>' + esc(m.indNome) + '</b> <span class="tag-inativa">Inativa</span><small>' + esc(c ? c.nome : "") + " · meta de " + esc(fmtU(m.valor, u)) + '</small></td>' +
+          '<td><div class="prog"><i style="--p:' + Math.min(pct, 100) + '%"></i>' + pct + '%</div><small class="prog-det">' + esc(fmtU(m.realizado, u)) + " de " + esc(fmtU(m.valor, u)) + "</small></td>" +
+          "<td>" + fmtData(new Date(m.criadaEm)) + "</td><td>" + fmtData(new Date(r.inativadaEm)) + "</td>" +
+          "<td>" + (fmtPrazo(m.prazo) || '<span class="vazio-inat">Não definido</span>') + '</td><td><button type="button" class="lnk" data-reativar>Reativar meta →</button></td></tr>';
+      }).join("") : '<tr><td colspan="6" style="color:var(--cinza);text-align:center;padding:28px 16px">Nenhuma meta inativa no momento.</td></tr>';
+    }
+    btnInat.addEventListener("click", function () { renderInativas(); dlgInat.showModal(); });
+    dlgInat.addEventListener("click", function (e) {
+      if (e.target === dlgInat || e.target.closest("[data-fechar-inat]")) dlgInat.close();
+    });
+    tbInat.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-reativar]"), tr = b && b.closest("tr"), rec;
+      if (!tr) return;
+      rec = inativas.filter(function (r) { return r.chave === tr.dataset.chave; })[0];
+      if (rec) abrirMeta(rec);
+    });
 
     modal.addEventListener("click", function (e) {
       if (e.target === modal || e.target.closest("[data-fechar]")) modal.close();
@@ -698,8 +778,10 @@
       sel: document.getElementById("f-sel"), desc: document.getElementById("f-desc"),
       nome: document.getElementById("f-nome"), unid: document.getElementById("f-unid"), descNovo: document.getElementById("f-descnovo"),
       valor: document.getElementById("f-valor"), unidRot: document.getElementById("f-unid-rot"),
-      data: document.getElementById("f-data"), resp: document.getElementById("f-resp")
+      data: document.getElementById("f-data"), dataAj: document.getElementById("f-data-aj"), resp: document.getElementById("f-resp"),
+      prazo: document.getElementById("f-prazo"), etq: document.getElementById("f-etq"), enviar: document.getElementById("f-enviar"), reativarAj: document.getElementById("f-reativar-aj")
     };
+    var reativando = null; // registro de meta inativa em reativação (null = adicionando meta nova)
     var toastEl = document.getElementById("toast-meta"), toastTimer = null;
     function modo() { return fm.form.querySelector("input[name=f-modo]:checked").value; }
 
@@ -723,7 +805,7 @@
       fm.unidRot.textContent = r; fm.unidRot.hidden = !r;
     }
 
-    var CAMPOS_ERRO = { cat: fm.cat, sel: fm.sel, nome: fm.nome, unid: fm.unid, valor: fm.valor, resp: fm.resp };
+    var CAMPOS_ERRO = { cat: fm.cat, sel: fm.sel, nome: fm.nome, unid: fm.unid, valor: fm.valor, resp: fm.resp, prazo: fm.prazo };
     function erro(id, msg) {
       var e = document.getElementById("e-" + id);
       e.textContent = msg || ""; e.hidden = !msg;
@@ -755,12 +837,26 @@
       else if (v && (n = novoDaCat(cid, v))) txt = n.desc;
       fm.desc.textContent = txt; fm.desc.hidden = !txt;
     }
-    function abrirMeta() {
+    // Sem argumento: meta nova. Com um registro de meta inativa: o mesmo formulário, já preenchido, para reativá-la
+    function abrirMeta(rec) {
+      var m;
+      reativando = rec && rec.meta ? rec : null;
       fm.form.reset(); limparErros();
-      fm.data.value = fmtData(new Date());
+      fm.etq.textContent = reativando ? "REATIVAR META" : "NOVA META";
+      t("f-titulo", reativando ? "Reativar meta" : "Adicionar meta");
+      fm.enviar.textContent = reativando ? "Reativar meta" : "Adicionar meta";
+      fm.reativarAj.hidden = !reativando;
+      fm.data.value = fmtData(reativando ? new Date(reativando.meta.criadaEm) : new Date());
+      fm.dataAj.textContent = reativando ? "Data de criação original, mantida na reativação." : "Preenchida automaticamente.";
       atualizarIndicadores(); atualizarModo();
+      if (reativando) {
+        m = reativando.meta;
+        fm.cat.value = m.cat; atualizarIndicadores();
+        fm.sel.value = m.indId; mostrarDescricao(); atualizarUnidade();
+        fm.valor.value = fmtN(m.valor); fm.resp.value = m.resp; fm.prazo.value = m.prazo || "";
+      }
       fm.dlg.showModal();
-      fm.cat.focus();
+      (reativando ? fm.valor : fm.cat).focus();
     }
     function aviso(txt) {
       document.getElementById("toast-txt").textContent = txt;
@@ -790,37 +886,53 @@
       else if (isNaN(valor) || valor <= 0) falha("valor", "Informe um número maior que zero (ex.: 120 ou 2,4).");
       var resp = fm.resp.value.trim().replace(/\s+/g, " ");
       if (resp.length < 3) falha("resp", "Informe o responsável pela meta.");
+      var prazo = fm.prazo.value, baseData = reativando ? dataLocalIso(reativando.meta.criadaEm) : dataLocalIso(new Date());
+      if (prazo && !fmtPrazo(prazo)) falha("prazo", "Informe uma data válida.");
+      else if (prazo && prazo < baseData) falha("prazo", "O prazo não pode ser anterior à data de criação (" + fmtPrazo(baseData) + ").");
       if (!ok) { primeiro.focus(); return; }
 
       // Monta os registros e grava; se o armazenamento falhar, desfaz e mantém o formulário aberto
-      var agora = new Date(), iso = agora.toISOString(), u = unidadeAtual(), indId, indNome, criado = null;
+      var agora = new Date(), iso = agora.toISOString(), u = unidadeAtual(), indId, indNome, criado = null, rec = reativando, bk = copiaListas(), meta, base, mesmo;
       if (modo() === "novo") {
         criado = { id: "novo-" + agora.getTime(), nome: nome, unid: fm.unid.value, desc: fm.descNovo.value.trim() };
         indId = criado.id; indNome = nome;
         novosInd[cid].push(criado);
       } else { indId = fm.sel.value; indNome = fm.sel.options[fm.sel.selectedIndex].text; }
-      // Metas novas começam com 0 de progresso
-      var meta = { id: "meta-" + agora.getTime(), cat: cid, indId: indId, indNome: indNome, valor: valor, pre: u.pre, suf: u.suf, resp: resp,
-        criadaEm: iso, realizado: 0, atualizadoEm: iso, historico: [{ em: iso, valor: 0 }] };
-      metas.push(meta);
+      if (rec) {
+        // Reativação: vale o que está no formulário. Data de criação e progresso são mantidos, a não ser que o indicador mude
+        base = rec.meta; mesmo = indId === base.indId;
+        meta = { id: base.id || "meta-" + agora.getTime(), cat: cid, indId: indId, indNome: indNome, valor: valor, pre: u.pre, suf: u.suf, resp: resp, prazo: prazo,
+          criadaEm: base.criadaEm, realizado: mesmo ? base.realizado : 0, atualizadoEm: iso, historico: mesmo ? base.historico : [{ em: iso, valor: 0 }], reativadaEm: iso };
+        metas.push(meta);
+        inativas = inativas.filter(function (r) { return r !== rec; });
+        // A meta pactuada original não volta: quem passa a valer é a versão reativada
+        if (rec.tipo === "pactuada" && excluidas.indexOf(rec.origemId) < 0) excluidas.push(rec.origemId);
+      } else {
+        // Metas novas começam com 0 de progresso
+        meta = { id: "meta-" + agora.getTime(), cat: cid, indId: indId, indNome: indNome, valor: valor, pre: u.pre, suf: u.suf, resp: resp, prazo: prazo,
+          criadaEm: iso, realizado: 0, atualizadoEm: iso, historico: [{ em: iso, valor: 0 }] };
+        metas.push(meta);
+      }
 
-      if (!(gravarLS(CH_IND, novosInd) && gravarLS(CH_METAS, metas))) {
-        metas.pop(); if (criado) novosInd[cid].pop();
-        gravarLS(CH_IND, novosInd); gravarLS(CH_METAS, metas);
-        aviso("Não foi possível salvar a meta no navegador (armazenamento indisponível ou cheio).");
+      if (!(gravarLS(CH_IND, novosInd) && gravarLS(CH_METAS, metas) && (!rec || (gravarLS(CH_INAT, inativas) && gravarLS(CH_EXC, excluidas))))) {
+        restaurarListas(bk); if (criado) novosInd[cid].pop();
+        gravarLS(CH_IND, novosInd);
+        aviso(rec ? "Não foi possível reativar a meta no navegador (armazenamento indisponível ou cheio)." : "Não foi possível salvar a meta no navegador (armazenamento indisponível ou cheio).");
         return;
       }
       if (window.sincronizar) window.sincronizar();
       fm.dlg.close();
-      // Mostra a meta na lista: abre a aba da categoria e seleciona a nova linha
+      if (rec && dlgInat.open) dlgInat.close();
+      // Mostra a meta na lista: abre a aba da categoria e seleciona a linha
       renderCat(cid);
       selecionar(meta.id);
       var tr = tbody.querySelector('tr[data-id="' + meta.id + '"]');
       if (tr) { tr.classList.add("nova-linha"); tr.scrollIntoView({ block: "center", behavior: "smooth" }); }
-      aviso("Meta de " + fmtU(valor, u) + " adicionada ao indicador “" + indNome + "” (" + catPorId(cid).nome + "), com 0% de progresso.");
+      aviso(rec ? "Meta “" + indNome + "” reativada (" + catPorId(cid).nome + ") e de volta às contagens, com " + pctDe(meta.realizado, valor) + "% de progresso."
+                : "Meta de " + fmtU(valor, u) + " adicionada ao indicador “" + indNome + "” (" + catPorId(cid).nome + "), com 0% de progresso.");
     }
 
-    document.getElementById("btn-add-meta").addEventListener("click", abrirMeta);
+    document.getElementById("btn-add-meta").addEventListener("click", function () { abrirMeta(null); });
     fm.cat.addEventListener("change", function () { erro("cat", ""); atualizarIndicadores(); atualizarUnidade(); });
     fm.sel.addEventListener("change", function () { erro("sel", ""); mostrarDescricao(); atualizarUnidade(); });
     fm.form.querySelectorAll("input[name=f-modo]").forEach(function (r) { r.addEventListener("change", atualizarModo); });
@@ -828,6 +940,7 @@
     fm.unid.addEventListener("change", function () { erro("unid", ""); atualizarUnidade(); });
     fm.valor.addEventListener("input", function () { erro("valor", ""); });
     fm.resp.addEventListener("input", function () { erro("resp", ""); });
+    fm.prazo.addEventListener("input", function () { erro("prazo", ""); });
     fm.form.addEventListener("submit", enviarMeta);
     fm.dlg.addEventListener("click", function (e) {
       if (e.target === fm.dlg || e.target.closest("[data-fechar-meta]")) fm.dlg.close();
@@ -851,7 +964,5 @@
     window.addEventListener("hashchange", abrirPorHash); // links do sininho estando já nesta tela
   </script>
 
-  <script src="sino.js"></script>
-  <script src="sync.js"></script>
 </body>
 </html>

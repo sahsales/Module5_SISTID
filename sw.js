@@ -2,11 +2,10 @@
 // Guarda no aparelho todas as telas, scripts, estilos, a logo, as bibliotecas (jsPDF, html2canvas) e a fonte Inter.
 // Sem internet, tudo abre a partir desse armazenamento (dados da última sincronização).
 // Com internet, serve o que já está guardado e atualiza o armazenamento em segundo plano.
-var VERSAO = "sistid-v2";
+var VERSAO = "sistid-v5";
 var BASE = self.registration.scope;
 var LOCAIS = ["index.html", "menu.html", "visao-geral.html", "indicadores.html", "relatorios.html",
-  "style.css", "menu.css", "anim.js", "sino.js", "sync.js", "conexao.js", "relatorios.js", "resumo-metas.js",
-  "exportar.js", "logo-sistid.png"].map(function (a) { return new URL(a, BASE).href; });
+  "style.css", "core.js", "relatorios.js", "logo-sistid.png"].map(function (a) { return new URL(a, BASE).href; });
 var CDN = [
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"
@@ -51,7 +50,7 @@ self.addEventListener("fetch", function (e) {
   var req = e.request, u = new URL(req.url);
   if (req.method !== "GET") return;
   if (u.origin !== location.origin && HOSTS.indexOf(u.hostname) < 0) return;
-  // Teste de conexão (conexao.js): sempre vai à rede, nunca ao armazenamento
+  // Teste de conexão (index.html): sempre vai à rede, nunca ao armazenamento
   if (u.searchParams.has("ping")) { e.respondWith(fetch(req)); return; }
 
   e.respondWith(caches.open(VERSAO).then(function (cache) {
