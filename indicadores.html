@@ -146,6 +146,19 @@
       </div>
       <div class="jan-confirma jan-confirma-inat" id="m-confirma" role="alertdialog" aria-labelledby="m-conf-t" aria-describedby="m-conf-txt" hidden>
         <p><b id="m-conf-t">Inativar esta meta?</b> <span id="m-conf-txt"></span></p>
+        <div class="motivo-inat">
+          <label for="m-motivo">Motivo da inativação <b class="req">*</b></label>
+          <select id="m-motivo" required aria-describedby="m-motivo-erro">
+            <option value="">Selecione um motivo</option>
+            <option>Prazo inviável</option>
+            <option>A equipe mudou</option>
+            <option>Foco em outras atividades</option>
+            <option>Sem recursos</option>
+            <option>Fatores externos</option>
+            <option>Outros motivos</option>
+          </select>
+          <p class="erro" id="m-motivo-erro" role="alert" hidden>Selecione o motivo da inativação.</p>
+        </div>
         <p class="erro" id="m-conf-erro" role="alert" hidden></p>
         <div class="jan-confirma-acoes">
           <button type="button" class="botao sec" id="m-conf-nao">Cancelar</button>
@@ -164,7 +177,7 @@
       <p class="jan-ajuda" style="margin:12px 0 0">Metas inativas não têm status e não entram em nenhuma contagem, inclusive a da Visão geral. O progresso exibido é o que a meta tinha quando foi inativada. Reative uma meta para ela voltar à lista.</p>
       <div class="rolagem">
         <table class="tab-inat">
-          <thead><tr><th>Meta</th><th>Progresso na inativação</th><th>Data de criação</th><th>Data de inativação</th><th>Prazo</th><th></th></tr></thead>
+          <thead><tr><th>Meta</th><th>Progresso na inativação</th><th>Data de criação</th><th>Data de inativação</th><th>Motivo</th><th>Prazo</th><th></th></tr></thead>
           <tbody id="linhas-inat"></tbody>
         </table>
       </div>
@@ -680,10 +693,16 @@
       document.getElementById("m-confirma").hidden = true;
       document.getElementById("m-rod").hidden = false;
       var er = document.getElementById("m-conf-erro"); er.textContent = ""; er.hidden = true;
+      limparMotivo();
+    }
+    function limparMotivo() {
+      var sel = document.getElementById("m-motivo"); sel.value = ""; sel.setAttribute("aria-invalid", "false");
+      document.getElementById("m-motivo-erro").hidden = true;
     }
     function pedirInativacao() {
       var d = E(abertoId);
       t("m-conf-txt", "“" + d.titulo + "” sai da lista e de todas as contagens (inclusive da Visão geral) e perde o status. Você pode reativá-la depois em “Ver metas inativas”.");
+      limparMotivo();
       document.getElementById("m-rod").hidden = true;
       document.getElementById("m-confirma").hidden = false;
       document.getElementById("m-conf-nao").focus(); // o foco começa no botão seguro
@@ -703,8 +722,15 @@
         realizado: e.real, atualizadoEm: pr && pr.atualizadoEm ? pr.atualizadoEm : isoDeDMY(x.atual), historico: hist };
     }
     function inativarMeta() {
-      var id = abertoId, m = metaPorId(id), titulo = E(id).titulo, agora = new Date().toISOString(), bk = copiaListas(), rec, ok;
-      rec = { chave: "inat-" + Date.now() + "-" + id, tipo: m ? "cadastrada" : "pactuada", origemId: id, inativadaEm: agora,
+      var id = abertoId, m = metaPorId(id), titulo = E(id).titulo, agora = new Date().toISOString(), bk = copiaListas(), rec, ok,
+          selMotivo = document.getElementById("m-motivo"), motivo = selMotivo.value;
+      if (!motivo) {
+        selMotivo.setAttribute("aria-invalid", "true");
+        document.getElementById("m-motivo-erro").hidden = false;
+        selMotivo.focus();
+        return;
+      }
+      rec = { chave: "inat-" + Date.now() + "-" + id, tipo: m ? "cadastrada" : "pactuada", origemId: id, inativadaEm: agora, motivo: motivo,
         meta: m ? JSON.parse(JSON.stringify(m)) : fotoPactuada(id) };
       if (m) metas.splice(metas.indexOf(m), 1);
       inativas.push(rec);
@@ -724,6 +750,9 @@
     document.getElementById("m-inativar").addEventListener("click", pedirInativacao);
     document.getElementById("m-conf-nao").addEventListener("click", function () { fecharConfirmacao(); document.getElementById("m-inativar").focus(); });
     document.getElementById("m-conf-sim").addEventListener("click", inativarMeta);
+    document.getElementById("m-motivo").addEventListener("change", function () {
+      this.setAttribute("aria-invalid", "false"); document.getElementById("m-motivo-erro").hidden = true;
+    });
 
     // ---- Metas inativas: janela sobreposta com a lista e a opção de reativar ----
     var dlgInat = document.getElementById("modal-inativas"), tbInat = document.getElementById("linhas-inat"), btnInat = document.getElementById("btn-inativas");
@@ -734,9 +763,9 @@
         var m = r.meta, c = catPorId(m.cat), u = { pre: m.pre, suf: m.suf }, pct = pctDe(m.realizado, m.valor);
         return '<tr data-chave="' + esc(r.chave) + '"><td><b>' + esc(m.indNome) + '</b> <span class="tag-inativa">Inativa</span><small>' + esc(c ? c.nome : "") + " · meta de " + esc(fmtU(m.valor, u)) + '</small></td>' +
           '<td><div class="prog"><i style="--p:' + Math.min(pct, 100) + '%"></i>' + pct + '%</div><small class="prog-det">' + esc(fmtU(m.realizado, u)) + " de " + esc(fmtU(m.valor, u)) + "</small></td>" +
-          "<td>" + fmtData(new Date(m.criadaEm)) + "</td><td>" + fmtData(new Date(r.inativadaEm)) + "</td>" +
+          "<td>" + fmtData(new Date(m.criadaEm)) + "</td><td>" + fmtData(new Date(r.inativadaEm)) + "</td><td>" + (r.motivo ? esc(r.motivo) : '<span class="vazio-inat">Não informado</span>') + "</td>" +
           "<td>" + (fmtPrazo(m.prazo) || '<span class="vazio-inat">Não definido</span>') + '</td><td><button type="button" class="lnk" data-reativar>Reativar meta →</button></td></tr>';
-      }).join("") : '<tr><td colspan="6" style="color:var(--cinza);text-align:center;padding:28px 16px">Nenhuma meta inativa no momento.</td></tr>';
+      }).join("") : '<tr><td colspan="7" style="color:var(--cinza);text-align:center;padding:28px 16px">Nenhuma meta inativa no momento.</td></tr>';
     }
     btnInat.addEventListener("click", function () { renderInativas(); dlgInat.showModal(); });
     dlgInat.addEventListener("click", function (e) {

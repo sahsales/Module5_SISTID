@@ -380,10 +380,16 @@ tr.nova-linha td { animation: destaque 2.4s ease-out; }
 .rodape-dir { display: flex; align-items: center; gap: 14px; }
 .btn-inat { background: #fff; border: 1px solid var(--borda); border-radius: 6px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 600; color: var(--texto); cursor: pointer; }
 .btn-inat:hover { background: #F4F7F8; }
-dialog.janela-inat { width: min(1000px, calc(100% - 32px)); }
-.tab-inat { min-width: 880px; margin-top: 18px; }
+dialog.janela-inat { width: min(1120px, calc(100% - 32px)); }
+.tab-inat { min-width: 1000px; margin-top: 18px; }
 .tab-inat .prog i::after { background: var(--cinza); }
 .tab-inat .prog-det { display: block; margin-top: 4px; font-size: 11px; color: var(--cinza); }
 .tag-inativa { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: #EEF1F2; color: var(--cinza); font-size: 10px; font-weight: 600; vertical-align: middle; }
 .vazio-inat { color: var(--cinza); }
 .jan-confirma-inat { border-color: #E7D79A; background: #FCF5DD; }
+.motivo-inat { margin: 0 0 12px; }
+.motivo-inat label { display: block; font-size: 12px; color: var(--cinza); margin-bottom: 6px; }
+.motivo-inat select { display: block; width: 100%; padding: 11px 12px; font: inherit; font-size: 14px; color: var(--texto); background: #fff; border: 1px solid var(--borda); border-radius: 6px; }
+.motivo-inat select:focus { outline: 2px solid var(--ouro); outline-offset: 0; border-color: var(--ouro); }
+.motivo-inat select[aria-invalid=true] { border-color: var(--vermelho); }
+.motivo-inat .erro { margin: 6px 0 0; }
