@@ -260,8 +260,8 @@
 
       <div class="campo-duo">
         <div class="campo">
-          <label for="f-prazo">Prazo <span class="opc">(opcional)</span></label>
-          <input type="date" id="f-prazo" aria-describedby="e-prazo">
+          <label for="f-prazo">Prazo <b class="req">*</b></label>
+          <input type="date" id="f-prazo" required aria-describedby="e-prazo">
           <p class="erro" id="e-prazo" role="alert" hidden></p>
         </div>
       </div>
@@ -756,16 +756,19 @@
 
     // ---- Metas inativas: janela sobreposta com a lista e a opção de reativar ----
     var dlgInat = document.getElementById("modal-inativas"), tbInat = document.getElementById("linhas-inat"), btnInat = document.getElementById("btn-inativas");
-    function atualizarBotaoInativas() { btnInat.textContent = "Ver metas inativas" + (inativas.length ? " (" + inativas.length + ")" : ""); }
+    // Só as metas inativas da categoria aberta na tela (Econômico mostra as do Econômico, Social as do Social etc.)
+    function inativasDaCat() { return cat ? inativas.filter(function (r) { return r.meta.cat === cat.id; }) : []; }
+    function atualizarBotaoInativas() { var n = inativasDaCat().length; btnInat.textContent = "Ver metas inativas" + (n ? " (" + n + ")" : ""); }
     function renderInativas() {
-      var lista = inativas.slice().sort(function (a, b) { return new Date(b.inativadaEm) - new Date(a.inativadaEm); });
+      var lista = inativasDaCat().sort(function (a, b) { return new Date(b.inativadaEm) - new Date(a.inativadaEm); });
+      t("inat-titulo", "Metas inativas" + (cat ? " · " + cat.nome : ""));
       tbInat.innerHTML = lista.length ? lista.map(function (r) {
         var m = r.meta, c = catPorId(m.cat), u = { pre: m.pre, suf: m.suf }, pct = pctDe(m.realizado, m.valor);
         return '<tr data-chave="' + esc(r.chave) + '"><td><b>' + esc(m.indNome) + '</b> <span class="tag-inativa">Inativa</span><small>' + esc(c ? c.nome : "") + " · meta de " + esc(fmtU(m.valor, u)) + '</small></td>' +
           '<td><div class="prog"><i style="--p:' + Math.min(pct, 100) + '%"></i>' + pct + '%</div><small class="prog-det">' + esc(fmtU(m.realizado, u)) + " de " + esc(fmtU(m.valor, u)) + "</small></td>" +
           "<td>" + fmtData(new Date(m.criadaEm)) + "</td><td>" + fmtData(new Date(r.inativadaEm)) + "</td><td>" + (r.motivo ? esc(r.motivo) : '<span class="vazio-inat">Não informado</span>') + "</td>" +
           "<td>" + (fmtPrazo(m.prazo) || '<span class="vazio-inat">Não definido</span>') + '</td><td><button type="button" class="lnk" data-reativar>Reativar meta →</button></td></tr>';
-      }).join("") : '<tr><td colspan="7" style="color:var(--cinza);text-align:center;padding:28px 16px">Nenhuma meta inativa no momento.</td></tr>';
+      }).join("") : '<tr><td colspan="7" style="color:var(--cinza);text-align:center;padding:28px 16px">Nenhuma meta inativa' + (cat ? " em " + esc(cat.nome) : "") + '.</td></tr>';
     }
     btnInat.addEventListener("click", function () { renderInativas(); dlgInat.showModal(); });
     dlgInat.addEventListener("click", function (e) {
@@ -916,8 +919,9 @@
       var resp = fm.resp.value.trim().replace(/\s+/g, " ");
       if (resp.length < 3) falha("resp", "Informe o responsável pela meta.");
       var prazo = fm.prazo.value, baseData = reativando ? dataLocalIso(reativando.meta.criadaEm) : dataLocalIso(new Date());
-      if (prazo && !fmtPrazo(prazo)) falha("prazo", "Informe uma data válida.");
-      else if (prazo && prazo < baseData) falha("prazo", "O prazo não pode ser anterior à data de criação (" + fmtPrazo(baseData) + ").");
+      if (!prazo) falha("prazo", "Informe o prazo da meta.");
+      else if (!fmtPrazo(prazo)) falha("prazo", "Informe uma data válida.");
+      else if (prazo < baseData) falha("prazo", "O prazo não pode ser anterior à data de criação (" + fmtPrazo(baseData) + ").");
       if (!ok) { primeiro.focus(); return; }
 
       // Monta os registros e grava; se o armazenamento falhar, desfaz e mantém o formulário aberto

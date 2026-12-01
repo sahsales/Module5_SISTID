@@ -2,7 +2,7 @@
 // Guarda no aparelho todas as telas, scripts, estilos, a logo, as bibliotecas (jsPDF, html2canvas) e a fonte Inter.
 // Sem internet, tudo abre a partir desse armazenamento (dados da última sincronização).
 // Com internet, serve o que já está guardado e atualiza o armazenamento em segundo plano.
-var VERSAO = "sistid-v6";
+var VERSAO = "sistid-v8";
 var BASE = self.registration.scope;
 var LOCAIS = ["index.html", "menu.html", "visao-geral.html", "indicadores.html", "relatorios.html",
   "style.css", "core.js", "relatorios.js", "logo-sistid.png"].map(function (a) { return new URL(a, BASE).href; });
