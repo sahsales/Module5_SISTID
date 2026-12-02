@@ -140,8 +140,13 @@
         <div><h3>Responsável pela execução da meta</h3><p id="m-resp"></p></div>
         <div><h3 id="m-prazo-t">Data limite</h3><p id="m-prazo"></p></div>
       </section>
+      <section class="jan-sec" id="m-just-sec" hidden>
+        <h3>Justificativa de atraso (+60 dias)</h3>
+        <p class="jan-obs" id="m-just-txt"></p>
+      </section>
       <section class="jan-sec"><h3>Observações</h3><p class="jan-obs" id="m-obs"></p></section>
       <div class="jan-rod jan-rod-del" id="m-rod">
+        <button type="button" class="botao sec" id="m-justificar-btn" hidden>Justificar atraso</button>
         <button type="button" class="botao sec" id="m-inativar">Inativar meta</button>
         <button type="button" class="botao" data-fechar>Fechar</button>
       </div>
@@ -167,6 +172,45 @@
         </div>
       </div>
     </div>
+  </dialog>
+
+  <!-- Modal de questionamento após 60 dias de atraso -->
+  <dialog class="janela janela-form" id="modal-atraso60" aria-labelledby="a60-titulo">
+    <form class="jan-int" id="form-atraso60" novalidate>
+      <div class="jan-cab">
+        <div>
+          <div class="modulo-etq">ALERTA DE ATRASO · +60 DIAS</div>
+          <h2 id="a60-titulo">Por que esta meta está atrasada?</h2>
+        </div>
+        <button type="button" class="jan-x" data-fechar-a60 aria-label="Fechar">✕</button>
+      </div>
+      <p class="jan-ajuda" id="a60-desc" style="margin:12px 0 0"></p>
+
+      <div class="campo">
+        <label for="a60-motivo">Motivo do atraso <b class="req">*</b></label>
+        <select id="a60-motivo" required aria-describedby="a60-motivo-erro">
+          <option value="">Selecione um motivo</option>
+          <option>Prazo inviável</option>
+          <option>A equipe mudou</option>
+          <option>Foco em outras atividades</option>
+          <option>Sem recursos</option>
+          <option>Fatores externos</option>
+          <option>Outros motivos</option>
+        </select>
+        <p class="erro" id="a60-motivo-erro" role="alert" hidden>Selecione o motivo do atraso.</p>
+      </div>
+
+      <div class="campo">
+        <label for="a60-obs">Detalhamento adicional <span class="opc">(opcional)</span></label>
+        <textarea id="a60-obs" rows="3" maxlength="240" placeholder="Explique brevemente o contexto ou o que é necessário para retomar a meta."></textarea>
+      </div>
+
+      <div class="jan-rod jan-rod-form" style="flex-wrap:wrap;gap:10px">
+        <button type="button" class="botao sec" data-fechar-a60>Responder depois</button>
+        <button type="button" class="botao sec" id="a60-inativar">Inativar meta com este motivo</button>
+        <button type="submit" class="botao" id="a60-salvar">Registrar justificativa</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog class="janela janela-inat" id="modal-cumpridas" aria-labelledby="cump-titulo">
@@ -387,7 +431,8 @@
     var meses = ["Jan","Fev","Mar","Abr","Mai","Jun"];
 
     var CATS_FORM = ["gat", "eco", "soc", "gov", "pol"];
-    var CH_METAS = "sistid-metas", CH_IND = "sistid-indicadores-novos", CH_PROG = "sistid-progresso", CH_EXC = "sistid-metas-excluidas", CH_INAT = "sistid-metas-inativas", CH_RESUMO = "sistid-resumo-metas", CH_CUMP = "sistid-datas-cumprimento";
+    var CH_METAS = "sistid-metas", CH_IND = "sistid-indicadores-novos", CH_PROG = "sistid-progresso", CH_EXC = "sistid-metas-excluidas", CH_INAT = "sistid-metas-inativas", CH_RESUMO = "sistid-resumo-metas", CH_CUMP = "sistid-datas-cumprimento", CH_JUST = "sistid-justificativas-atraso";
+    var DIAS_ALERTA_ATRASO = 60;
     var UNIDS = {
       "Número absoluto": { pre: "", suf: "" }, "Percentual (%)": { pre: "", suf: "%" },
       "Valor em reais (R$)": { pre: "R$ ", suf: "" }, "Hectares (ha)": { pre: "", suf: " ha" }
@@ -405,10 +450,12 @@
     var excluidas = lerLS(CH_EXC, []);
     var prog = lerLS(CH_PROG, {});
     var datasCumprimento = lerLS(CH_CUMP, {});
+    var justificativas = lerLS(CH_JUST, {});
 
     if (!novosInd || Array.isArray(novosInd)) novosInd = {};
     if (!prog || Array.isArray(prog)) prog = {};
     if (!datasCumprimento || Array.isArray(datasCumprimento)) datasCumprimento = {};
+    if (!justificativas || Array.isArray(justificativas)) justificativas = {};
     if (!Array.isArray(metas)) metas = [];
     if (!Array.isArray(excluidas)) excluidas = [];
     CATS_FORM.forEach(function (c) { if (!Array.isArray(novosInd[c])) novosInd[c] = []; });
@@ -445,10 +492,16 @@
       if (/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return prazo;
       return prazoIso(prazo) || "";
     }
-    function estaVencido(prazoIsoVal) {
+    function diasDeAtraso(prazoIsoVal) {
       var p = normalizarPrazoIso(prazoIsoVal);
-      if (!p) return false;
-      return hojeIso() > p;
+      if (!p) return 0;
+      var pp = p.split("-"), hp = hojeIso().split("-");
+      var dtPrazo = Date.UTC(+pp[0], +pp[1] - 1, +pp[2]);
+      var dtHoje = Date.UTC(+hp[0], +hp[1] - 1, +hp[2]);
+      return Math.floor((dtHoje - dtPrazo) / 86400000);
+    }
+    function estaVencido(prazoIsoVal) {
+      return diasDeAtraso(prazoIsoVal) > 0;
     }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function t(id, txt) { document.getElementById(id).textContent = txt; }
@@ -473,14 +526,11 @@
       return { pre: "", suf: m ? m[1] : (d.sufixo || "") };
     }
 
-    // Nova regra central de status:
-    // - Cumpridas: 100% concluídas
-    // - Atrasadas: abaixo de 100% cuja data atual ultrapassou a data limite
-    // - Em andamento: abaixo de 100% dentro do prazo (ou sem data limite vencida)
     function statusPor(pct, prazoIsoVal) {
-      if (pct >= 100) return { cls: "cumprida", st: "Cumprida", cumprida: true };
-      if (estaVencido(prazoIsoVal)) return { cls: "alta", st: "Atrasada", cumprida: false };
-      return { cls: "media", st: "Em andamento", cumprida: false };
+      if (pct >= 100) return { cls: "cumprida", st: "Cumprida", cumprida: true, diasAtraso: 0 };
+      var dias = diasDeAtraso(prazoIsoVal);
+      if (dias > 0) return { cls: "alta", st: "Atrasada", cumprida: false, diasAtraso: dias };
+      return { cls: "media", st: "Em andamento", cumprida: false, diasAtraso: 0 };
     }
 
     function registrarDataCumprimento(chave, atingiu100, isoData) {
@@ -520,7 +570,9 @@
       }
       pct = pctDe(e.real, d.metaVal);
       s = statusPor(pct, e.prazoIso);
-      e.alc = pct + "%"; e.cls = s.cls; e.st = s.st; e.cumprida = s.cumprida;
+      e.alc = pct + "%"; e.cls = s.cls; e.st = s.st; e.cumprida = s.cumprida; e.diasAtraso = s.diasAtraso;
+      e.precisaJustificar = !e.cumprida && e.diasAtraso >= DIAS_ALERTA_ATRASO;
+      e.justificativa = justificativas[id] || null;
       return e;
     }
 
@@ -539,7 +591,10 @@
         min: 0, max: Math.ceil(top / passo) * passo, passo: passo, metaVal: m.valor, serie: vals,
         labels: h.map(function (x) { return fmtDM(new Date(x.em)); }),
         meta: fmtU(m.valor, u), res: fmtU(m.realizado, u), real: m.realizado, alc: pct + "%",
-        cls: s.cls, st: s.st, cumprida: s.cumprida, prazoIso: pIso, prazoFmt: fmtPrazo(pIso),
+        cls: s.cls, st: s.st, cumprida: s.cumprida, diasAtraso: s.diasAtraso,
+        precisaJustificar: !s.cumprida && s.diasAtraso >= DIAS_ALERTA_ATRASO,
+        justificativa: justificativas[m.id] || null,
+        prazoIso: pIso, prazoFmt: fmtPrazo(pIso),
         gt: "Evolução do progresso da meta", l1: "Realizado", l2: "Meta: " + fmtU(m.valor, u), rotMeta: "Meta",
         atual: fmtData(new Date(m.atualizadoEm)) };
     }
@@ -564,11 +619,10 @@
     var painel = document.getElementById("painel");
     var modal = document.getElementById("modal");
     var tbody = document.getElementById("linhas");
-    var cat = null, linhas = [], atual = null, abertoId = null;
+    var cat = null, linhas = [], atual = null, abertoId = null, jaPerguntouSessao = {};
 
     function pactuadaInativa(i) { return inativas.some(function (r) { return r.tipo === "pactuada" && r.origemId === i; }); }
     function idsDaCat(c) { return c.ind.filter(function (i) { return excluidas.indexOf(i) < 0 && !pactuadaInativa(i); }).concat(metas.filter(function (m) { return m.cat === c.id; }).map(function (m) { return m.id; })); }
-    // Visualização principal: exclui metas já cumpridas (100%), exibindo apenas Atrasadas e Em andamento
     function idsAtivosDaCat(c) { return idsDaCat(c).filter(function (i) { return !E(i).cumprida; }); }
     function y(d, v) { return 160 - (v - d.min) / (d.max - d.min) * 140; }
     function serie(d) {
@@ -604,7 +658,7 @@
       t("p-metarot", d.rotMeta || "Meta semestral");
       t("p-meta", d.meta); t("p-res", d.res); t("p-prazo", d.prazoFmt || x.prazo || "Não definida");
       var st = document.getElementById("p-status");
-      st.className = "badge " + d.cls; st.textContent = "● " + d.st;
+      st.className = "badge " + d.cls; st.textContent = "● " + d.st + (d.diasAtraso > 0 ? " (" + d.diasAtraso + "d)" : "");
       t("p-gtitulo", d.gt); t("p-leg1", d.l1); t("p-leg2", d.l2); t("p-serie", serie(d));
       desenhar(d);
     }
@@ -623,8 +677,14 @@
 
     function linhaHtml(id) {
       var d = E(id), a = parseInt(d.alc, 10);
+      var tagAtraso60 = "";
+      if (d.precisaJustificar) {
+        tagAtraso60 = d.justificativa
+          ? ' <span class="tag-nova" title="Motivo: ' + esc(d.justificativa.motivo) + '">Justificada (' + d.diasAtraso + 'd)</span>'
+          : ' <button type="button" class="tag-inativa" data-justificar="' + id + '" style="cursor:pointer;border:0">+60d atrasada · Justificar</button>';
+      }
       return '<tr data-id="' + id + '" data-cls="' + d.cls + '" tabindex="0">' +
-        '<td><b>' + esc(d.titulo) + '</b>' + (d.nova ? ' <span class="tag-nova">' + (d.reativada ? 'Reativada' : 'Nova meta') + '</span>' : '') + '<small></small></td>' +
+        '<td><b>' + esc(d.titulo) + '</b>' + (d.nova ? ' <span class="tag-nova">' + (d.reativada ? 'Reativada' : 'Nova meta') + '</span>' : '') + tagAtraso60 + '<small></small></td>' +
         '<td>' + esc(d.meta) + '</td>' +
         '<td>' + esc(d.res) + '</td>' +
         '<td><div class="prog"><i style="--p:' + Math.min(Math.max(a, 0), 100) + '%"></i>' + d.alc + '</div></td>' +
@@ -684,6 +744,80 @@
       return { rot: ordenados[0].prazoFmt, sub: ordenados[0].titulo };
     }
 
+    // ---- Questionamento automático após 60 dias de atraso ----
+    var dlgA60 = document.getElementById("modal-atraso60");
+    var formA60 = document.getElementById("form-atraso60");
+    var selA60 = document.getElementById("a60-motivo");
+    var obsA60 = document.getElementById("a60-obs");
+    var idA60Atual = null;
+
+    function abrirQuestionamentoAtraso(id) {
+      var d = E(id);
+      if (!d || d.cumprida) return;
+      idA60Atual = id;
+      jaPerguntouSessao[id] = true;
+      t("a60-titulo", "Atraso de " + d.diasAtraso + " dias · " + d.titulo);
+      t("a60-desc", "Esta meta venceu em " + (d.prazoFmt || "data anterior") + " e está atrasada há " + d.diasAtraso + " dias (progresso atual: " + d.alc + "). Selecione o motivo do atraso ou opte por inativar a meta.");
+      selA60.value = d.justificativa ? d.justificativa.motivo : "";
+      obsA60.value = d.justificativa && d.justificativa.obs ? d.justificativa.obs : "";
+      selA60.setAttribute("aria-invalid", "false");
+      document.getElementById("a60-motivo-erro").hidden = true;
+      if (!dlgA60.open) dlgA60.showModal();
+      selA60.focus();
+    }
+
+    function verificarAtraso60(ids) {
+      if (modal.open || dlgA60.open || dlgCump.open || dlgInat.open || fm.dlg.open) return;
+      var pendente = ids.map(function (id) { return E(id); }).filter(function (d) {
+        return d.precisaJustificar && !d.justificativa && !jaPerguntouSessao[d.id];
+      })[0];
+      if (pendente) abrirQuestionamentoAtraso(pendente.id);
+    }
+
+    selA60.addEventListener("change", function () {
+      selA60.setAttribute("aria-invalid", "false");
+      document.getElementById("a60-motivo-erro").hidden = true;
+    });
+
+    formA60.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var motivo = selA60.value;
+      if (!motivo) {
+        selA60.setAttribute("aria-invalid", "true");
+        document.getElementById("a60-motivo-erro").hidden = false;
+        selA60.focus();
+        return;
+      }
+      var agora = new Date().toISOString();
+      justificativas[idA60Atual] = {
+        motivo: motivo,
+        obs: obsA60.value.trim(),
+        em: agora
+      };
+      gravarLS(CH_JUST, justificativas);
+      dlgA60.close();
+      renderCat(cat.id, true);
+      if (modal.open && abertoId === idA60Atual) abrir(abertoId);
+      aviso("Justificativa de atraso registrada (“" + motivo + "”).");
+    });
+
+    document.getElementById("a60-inativar").addEventListener("click", function () {
+      var motivo = selA60.value;
+      if (!motivo) {
+        selA60.setAttribute("aria-invalid", "true");
+        document.getElementById("a60-motivo-erro").hidden = false;
+        selA60.focus();
+        return;
+      }
+      var id = idA60Atual;
+      dlgA60.close();
+      executarInativacao(id, motivo);
+    });
+
+    dlgA60.addEventListener("click", function (e) {
+      if (e.target === dlgA60 || e.target.closest("[data-fechar-a60]")) dlgA60.close();
+    });
+
     function renderCat(cid, manter) {
       var antes = atual;
       cat = catPorId(cid);
@@ -708,6 +842,7 @@
       publicarResumo();
       atualizarBotaoInativas();
       atualizarBotaoCumpridas();
+      verificarAtraso60(ids);
     }
 
     // ---- Modal de Metas Cumpridas ----
@@ -765,7 +900,19 @@
       t("m-leg1", d.l1); t("m-leg2", d.l2); t("m-serie", serie(d));
       t("m-resp", x.resp); t("m-prazo-t", x.prazoRot || "Data limite"); t("m-prazo", d.prazoFmt || x.prazo || "Não definida"); t("m-obs", x.obs);
       var st = document.getElementById("m-status");
-      st.className = "badge " + d.cls; st.textContent = "● " + d.st;
+      st.className = "badge " + d.cls; st.textContent = "● " + d.st + (d.diasAtraso > 0 ? " (" + d.diasAtraso + " dias)" : "");
+
+      var justSec = document.getElementById("m-just-sec");
+      var justBtn = document.getElementById("m-justificar-btn");
+      justBtn.hidden = !d.precisaJustificar;
+      justBtn.textContent = d.justificativa ? "Editar justificativa de atraso" : "Justificar atraso (+60d)";
+      if (d.justificativa) {
+        justSec.hidden = false;
+        t("m-just-txt", "Motivo: " + d.justificativa.motivo + (d.justificativa.obs ? " · " + d.justificativa.obs : "") + " (registrado em " + fmtData(new Date(d.justificativa.em)) + ").");
+      } else {
+        justSec.hidden = true;
+      }
+
       document.getElementById("m-real").value = fmtN(d.real);
       t("m-real-un", (d.un.pre + d.un.suf).trim()); document.getElementById("m-real-un").hidden = !(d.un.pre + d.un.suf).trim();
       t("m-real-meta", d.meta); t("m-real-pct", d.alc);
@@ -774,6 +921,12 @@
       if (!modal.open) modal.showModal();
       desenhar(d, "m-svg");
     }
+
+    document.getElementById("m-justificar-btn").addEventListener("click", function () {
+      var id = abertoId;
+      if (modal.open) modal.close();
+      abrirQuestionamentoAtraso(id);
+    });
 
     document.getElementById("m-real").addEventListener("input", function (e) {
       var v = lerNumero(e.target.value), d = E(abertoId);
@@ -826,6 +979,7 @@
       var d = E(abertoId);
       t("m-conf-txt", "“" + d.titulo + "” sai da lista e de todas as contagens (inclusive da Visão geral) e perde o status. Você pode reativá-la depois em “Ver metas inativas”.");
       limparMotivo();
+      if (d.justificativa) document.getElementById("m-motivo").value = d.justificativa.motivo;
       document.getElementById("m-rod").hidden = true;
       document.getElementById("m-confirma").hidden = false;
       document.getElementById("m-conf-nao").focus();
@@ -842,15 +996,8 @@
         valor: e.metaVal, pre: e.un.pre, suf: e.un.suf, resp: x.resp, prazo: prazoIso(x.prazo), criadaEm: CRIADA_PACTUADA,
         realizado: e.real, atualizadoEm: pr && pr.atualizadoEm ? pr.atualizadoEm : isoDeDMY(x.atual), historico: hist };
     }
-    function inativarMeta() {
-      var id = abertoId, m = metaPorId(id), titulo = E(id).titulo, agora = new Date().toISOString(), bk = copiaListas(), rec, ok,
-          selMotivo = document.getElementById("m-motivo"), motivo = selMotivo.value;
-      if (!motivo) {
-        selMotivo.setAttribute("aria-invalid", "true");
-        document.getElementById("m-motivo-erro").hidden = false;
-        selMotivo.focus();
-        return;
-      }
+    function executarInativacao(id, motivo) {
+      var m = metaPorId(id), titulo = E(id).titulo, agora = new Date().toISOString(), bk = copiaListas(), rec, ok;
       rec = { chave: "inat-" + Date.now() + "-" + id, tipo: m ? "cadastrada" : "pactuada", origemId: id, inativadaEm: agora, motivo: motivo,
         meta: m ? JSON.parse(JSON.stringify(m)) : fotoPactuada(id) };
       if (m) metas.splice(metas.indexOf(m), 1);
@@ -858,15 +1005,27 @@
       ok = gravarLS(CH_INAT, inativas) && (!m || gravarLS(CH_METAS, metas));
       if (!ok) {
         restaurarListas(bk);
+        return false;
+      }
+      if (window.sincronizar) window.sincronizar();
+      if (modal.open) modal.close();
+      renderCat(cat.id, true);
+      aviso("Meta “" + titulo + "” inativada (" + motivo + "). Para reativá-la, use “Ver metas inativas”.");
+      return true;
+    }
+    function inativarMeta() {
+      var id = abertoId, selMotivo = document.getElementById("m-motivo"), motivo = selMotivo.value;
+      if (!motivo) {
+        selMotivo.setAttribute("aria-invalid", "true");
+        document.getElementById("m-motivo-erro").hidden = false;
+        selMotivo.focus();
+        return;
+      }
+      if (!executarInativacao(id, motivo)) {
         var er = document.getElementById("m-conf-erro");
         er.textContent = "Não foi possível inativar a meta (armazenamento do navegador indisponível ou cheio).";
         er.hidden = false;
-        return;
       }
-      if (window.sincronizar) window.sincronizar();
-      modal.close();
-      renderCat(cat.id, true);
-      aviso("Meta “" + titulo + "” inativada. Para reativá-la, use “Ver metas inativas”.");
     }
     document.getElementById("m-inativar").addEventListener("click", pedirInativacao);
     document.getElementById("m-conf-nao").addEventListener("click", function () { fecharConfirmacao(); document.getElementById("m-inativar").focus(); });
@@ -906,6 +1065,8 @@
     });
 
     tbody.addEventListener("click", function (e) {
+      var btnJust = e.target.closest("[data-justificar]");
+      if (btnJust) { abrirQuestionamentoAtraso(btnJust.dataset.justificar); return; }
       var tr = e.target.closest("tr"); if (!tr || !tr.dataset.id) return;
       var id = tr.dataset.id;
       if (e.target.closest("[data-detalhes]")) { if (atual !== id) selecionar(id); abrir(id); return; }
