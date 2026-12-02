@@ -4,9 +4,11 @@
   var ST = { dia: ["Em dia", V], atencao: ["Em atenção", OU], atrasado: ["Atrasado", VM] };
   var SG = { dia: "está em dia", atencao: "requer atenção", atrasado: "está atrasado" };
   var PL = { dia: "estão em dia", atencao: "requerem atenção", atrasado: "estão atrasados" };
-  var NUM = ["zero", "um", "dois", "três", "quatro"];
-  var COM = { "Aldeia Nova": 38, "Boa Esperança": 34, "Água Clara": 30, "São Miguel": 26 };
-  var TODAS = "Aldeia Nova, Boa Esperança, Água Clara e São Miguel";
+  var NUM = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove", "vinte"];
+  var TERR = window.TERRITORIOS;            // territórios e comunidades (territorios.js)
+  var TERR_PADRAO = Object.keys(TERR)[0];   // usado se um relatório antigo não tiver território
+  function soma(o) { return Object.keys(o).reduce(function (s, k) { return s + o[k]; }, 0); }
+  function milhar(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   var FONTES = "IBGE, INPE, INMET, MapBiomas e FUNAI. Consolidação: Gestor.";
 
   // Categorias (as mesmas da tela Indicadores e metas). "frase" fecha o parágrafo de síntese do relatório da categoria.
@@ -20,7 +22,7 @@
   function catPorId(id) { return CATS.filter(function (c) { return c.id === id; })[0] || CATS[0]; }
 
   // Dados dos indicadores (iguais aos da tela Indicadores e metas). "ord" = ordem de prioridade dentro da categoria.
-  var IND = [
+  var IND_BASE = [
     { id: "cobertura", cat: "gat", ord: 2, nome: "Cobertura territorial monitorada", meta: "90%", res: "72%", alc: "80%", st: "atencao", up: "30/06/2026", prio: "Ampliar o monitoramento para os 18 pontos percentuais restantes da meta." },
     { id: "agua", cat: "gat", ord: 4, nome: "Pontos de água monitorados", meta: "12 pontos", res: "12 pontos", alc: "100%", st: "dia", up: "30/06/2026", prio: "Manter a análise dos 12 pontos de água." },
     { id: "areas", cat: "gat", ord: 3, nome: "Áreas em recuperação", meta: "50 ha", res: "35 ha", alc: "70%", st: "atencao", up: "29/06/2026", prio: "Recuperar os 15 hectares previstos.", foco: "dar continuidade à recuperação de áreas" },
@@ -38,7 +40,44 @@
     { id: "investimento", cat: "pol", ord: 1, nome: "Investimento anual", meta: "R$ 2,4 milhões", res: "R$ 1,08 milhão", alc: "45%", st: "atencao", up: "26/06/2026", prio: "Regularizar a execução dos repasses no próximo trimestre.", foco: "regularizar a execução dos repasses" },
     { id: "beneficiarios", cat: "pol", ord: 2, nome: "Beneficiários", meta: "1.000 pessoas", res: "1.150 pessoas", alc: "115%", st: "dia", up: "30/06/2026", prio: "Manter a ampliação do cadastro em benefícios sociais." }
   ];
-  function indsDaCat(cid) { return IND.filter(function (i) { return i.cat === cid; }); }
+  // IND = indicadores da base + os que a tela "Indicadores e metas" publicou (inclusive os criados pelo usuário).
+  var CH_INDS = "sistid-indicadores-relatorio", LOCAIS = window.LOCAIS_PACTUADAS || {};
+  var ORD_ST = { atrasado: 20, atencao: 30, dia: 40 };
+  function prioGenerica(s) {
+    return s.st === "dia" ? "Manter o acompanhamento do indicador “" + s.nome + "” (" + s.res + " de " + s.meta + ")."
+      : "Avançar no indicador “" + s.nome + "”: resultado de " + s.res + " frente à meta de " + s.meta + (s.falta ? " (faltam " + s.falta + ")" : "") + ".";
+  }
+  function montarInds() {
+    var snap = null, base = {};
+    try { snap = JSON.parse(localStorage.getItem(CH_INDS)); } catch (e) { snap = null; }
+    IND_BASE.forEach(function (i) { base[i.id] = i; });
+    if (!Array.isArray(snap) || !snap.length) {                      // ainda sem resumo: usa só os indicadores da base
+      return IND_BASE.map(function (b) { var i = {}, k; for (k in b) i[k] = b[k]; i.com = LOCAIS[b.id] || null; return i; });
+    }
+    return snap.filter(function (x) { return x && x.id && x.cat && x.nome; }).map(function (x, n) {
+      var b = base[x.id], i = {}, k;
+      if (b) {
+        for (k in b) i[k] = b[k];
+        if (b.st !== x.st) { delete i.foco; i.prio = prioGenerica(x); }   // a situação mudou: o texto fixo deixou de valer
+      } else {
+        i.ord = (ORD_ST[x.st] || 30) + n / 1000; i.prio = prioGenerica(x);
+      }
+      i.id = x.id; i.cat = x.cat; i.nome = x.nome; i.meta = x.meta; i.res = x.res; i.alc = x.alc; i.st = x.st; i.up = x.up || i.up || "";
+      i.com = Array.isArray(x.com) && x.com.length ? x.com : null;       // null = todos os territórios e comunidades
+      i.nova = !!x.nova;
+      return i;
+    });
+  }
+  var IND = montarInds();
+
+  // O indicador aparece se estiver aplicado ao território/comunidade escolhidos nos filtros
+  function noRecorte(i) {
+    var ft = document.getElementById("f-terr"), fc = document.getElementById("f-com"), t = ft && ft.value, c = fc && fc.value;
+    if (!t || !TERR[t] || !i.com) return true;
+    if (c && c !== "todas") return i.com.indexOf(c) > -1;
+    return i.com.some(function (x) { return Object.prototype.hasOwnProperty.call(TERR[t].comunidades, x); });
+  }
+  function indsDaCat(cid) { return IND.filter(function (i) { return i.cat === cid && noRecorte(i); }); }
   var CH_HIST = "sistid-historico";
   var HIST = [];
   try { HIST = JSON.parse(localStorage.getItem(CH_HIST)) || []; } catch (e) { HIST = []; }
@@ -51,7 +90,11 @@
 
   // ---------- Modelo: tudo que o relatório mostra vem daqui ----------
   function modelo(cfg) {
-    var todas = cfg.com === "todas";
+    var terr = TERR[cfg.terr] ? cfg.terr : TERR_PADRAO, T = TERR[terr], COM = T.comunidades, nomes = Object.keys(COM);
+    var todas = cfg.com === "todas" || !(cfg.com in COM);
+    var nCom = nomes.length, dem = T.demandas;
+    var de = terr.indexOf("TI ") === 0 ? "da " + terr : "do território " + terr;
+    var em = terr.indexOf("TI ") === 0 ? "na " + terr : "no território " + terr;
     var cat = catPorId(cfg.cat);
     var sel = IND.filter(function (i) { return i.cat === cat.id && cfg.ids.indexOf(i.id) > -1; });
     var n = sel.length, c = { dia: 0, atencao: 0, atrasado: 0 };
@@ -71,33 +114,60 @@
     });
     return {
       cat: cat, sel: sel, n: n, c: c, num: cfg.num || proxNum(), emit: cfg.emit || hoje(), pr: pr, p2: p2, todas: todas, com: cfg.com,
-      sub: "TI Rio Verde · " + (todas ? "Todas as comunidades" : cfg.com),
-      comLinha: (todas ? TODAS : cfg.com) + ".",
+      terr: terr,
+      sub: terr + " · " + (todas ? "Todas as comunidades" : cfg.com),
+      comLinha: (todas ? lista(nomes) : cfg.com) + ".",
       p1: todas
-        ? "O monitoramento da TI Rio Verde abrangeu 1.280 pessoas em quatro comunidades. No semestre, foram executadas 128 ações, com 84% das demandas atendidas (42 de 50). " + cat.frase
-        : "O monitoramento da comunidade " + cfg.com + ", na TI Rio Verde, registrou " + COM[cfg.com] + " ações executadas no semestre."
+        ? "O monitoramento " + de + " abrangeu " + milhar(T.pop) + " pessoas em " + (NUM[nCom] || nCom) + " comunidades. No semestre, foram executadas " + soma(COM) + " ações, com " + Math.round(dem[0] / dem[1] * 100) + "% das demandas atendidas (" + dem[0] + " de " + dem[1] + "). " + cat.frase
+        : "O monitoramento da comunidade " + cfg.com + ", " + em + ", registrou " + COM[cfg.com] + " ações executadas no semestre."
     };
   }
 
-  // ---------- Prévia (HTML) ----------
-  function htmlRel(m) {
+  // ---------- Prévia (HTML), em páginas A4 ----------
+  // O relatório é montado em blocos que vão enchendo as páginas; quando um bloco não cabe, começa outra página.
+  var LIMITE_PAG = 925;   // altura útil do conteúdo de cada página (a caixa "Fontes" fica abaixo disso, na última)
+  function blocosRel(m) {
     var kp = [["Indicadores", m.n, ""], ["Em dia", m.c.dia, "dia"], ["Em atenção", m.c.atencao, "atencao"], ["Atrasado", m.c.atrasado, "atrasado"]]
       .map(function (k) { return '<div class="r-k ' + k[2] + '"><b>' + k[1] + "</b><span>" + k[0] + "</span></div>"; }).join("");
-    var linhas = m.sel.map(function (i) {
+    function linha(i) {
       var s = ST[i.st];
-      return '<div class="r-l"><span>' + i.nome + "</span><span>" + i.meta + "</span><span>" + i.res + "</span><span>" + i.alc + '</span><span style="color:' + s[1] + '">' + s[0] + "</span></div>";
-    }).join("") || '<div class="r-l"><span style="color:' + CZ + '">Nenhum indicador selecionado.</span></div>';
-    return '<div class="r-top"><img src="' + LOGO + '" alt=""><div><b>SISTID</b><span>Sistema de Inteligência Socioterritorial das Terras Indígenas Desintrusadas</span></div><em>MONITORAMENTO E AVALIAÇÃO</em></div>' +
-      '<p class="r-et">RELATÓRIO SEMESTRAL · 2026</p><h1>Monitoramento e avaliação territorial.</h1><p class="r-sub">' + m.sub + "</p>" +
-      '<div class="r-met"><span>Período: 01/01/2026 a 30/06/2026</span><span>Emitido em: ' + m.emit + '</span></div><p class="r-com">Comunidades: ' + m.comLinha + "</p>" +
-      "<h2>1. Síntese do período</h2><p>" + m.p1 + "</p>" + (m.p2 ? "<p>" + m.p2 + "</p>" : "") + '<div class="r-ks">' + kp + "</div>" +
-      "<h2>2. Resultados dos indicadores de " + m.cat.nome + "</h2>" +
-      '<div class="r-l r-h"><span>Indicador</span><span>Meta</span><span>Resultado</span><span>Alcance¹</span><span>Status</span></div>' + linhas +
-      '<p class="r-nota">¹ Alcance = resultado ÷ meta × 100, arredondado. Atualização: 30/06/2026.</p>' +
-      "<h2>3. Prioridades para o próximo ciclo</h2><ul>" + m.pr.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>" +
-      '<div class="r-fontes"><b>Fontes e responsabilidade técnica</b><p>' + FONTES + "</p></div>" +
-      '<div class="r-rod"><span>SISTID · TI Rio Verde · Relatório nº ' + m.num + '</span><span>Página 1 de 1</span></div>';
+      return '<div class="r-l"><span>' + esc(i.nome) + "</span><span>" + esc(i.meta) + "</span><span>" + esc(i.res) + "</span><span>" + esc(i.alc) + '</span><span style="color:' + s[1] + '">' + s[0] + "</span></div>";
+    }
+    var B = [];
+    B.push({ t: "topo", h: '<div class="r-top"><img src="' + LOGO + '" alt=""><div><b>SISTID</b><span>Sistema de Inteligência Socioterritorial das Terras Indígenas Desintrusadas</span></div><em>MONITORAMENTO E AVALIAÇÃO</em></div>' +
+      '<p class="r-et">RELATÓRIO SEMESTRAL · 2026</p><h1>Monitoramento e avaliação territorial.</h1><p class="r-sub">' + esc(m.sub) + "</p>" +
+      '<div class="r-met"><span>Período: 01/01/2026 a 30/06/2026</span><span>Emitido em: ' + m.emit + '</span></div><p class="r-com">Comunidades: ' + esc(m.comLinha) + "</p>" +
+      "<h2>1. Síntese do período</h2><p>" + m.p1 + "</p>" + (m.p2 ? "<p>" + m.p2 + "</p>" : "") + '<div class="r-ks">' + kp + "</div>" });
+    var cab = '<div class="r-l r-h"><span>Indicador</span><span>Meta</span><span>Resultado</span><span>Alcance¹</span><span>Status</span></div>';
+    var tit = function (cont) { return "<h2>2. Resultados dos indicadores de " + esc(m.cat.nome) + (cont ? " (continuação)" : "") + "</h2>" + cab; };
+    if (m.sel.length) m.sel.forEach(function (i, k) { B.push({ t: "linha", h: (k ? "" : tit(false)) + linha(i), tit: tit(true) }); });
+    else B.push({ t: "linha", h: tit(false) + '<div class="r-l"><span style="color:' + CZ + '">Nenhum indicador selecionado.</span></div>', tit: tit(true) });
+    B.push({ t: "nota", h: '<p class="r-nota">¹ Alcance = resultado ÷ meta × 100, arredondado. Atualização: 30/06/2026.</p>' });
+    m.pr.forEach(function (t, k) { B.push({ t: "prio", h: (k ? "" : "<h2>3. Prioridades para o próximo ciclo</h2>") + '<div class="r-li">' + t + "</div>" }); });
+    return B;
   }
+  function elHtml(tag, cls, html) { var e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; }
+  function montarPaginas(m) {
+    var raiz = $("#rel"), pags = [], pg, dentro, B = blocosRel(m);
+    raiz.innerHTML = "";
+    function nova() { pg = elHtml("div", "rel-pg"); dentro = elHtml("div", "rel-in"); pg.appendChild(dentro); raiz.appendChild(pg); pags.push(pg); }
+    nova();
+    B.forEach(function (b) {
+      var no = elHtml("div", "r-bloco", b.h);
+      dentro.appendChild(no);
+      if (dentro.offsetHeight > LIMITE_PAG && dentro.children.length > 1) {
+        dentro.removeChild(no); nova();
+        if (b.t === "linha" && b.h.indexOf("<h2>") !== 0) no.innerHTML = b.tit + b.h;   // tabela continua: repete o título e o cabeçalho
+        dentro.appendChild(no);
+      }
+    });
+    pags.forEach(function (g, k) {
+      if (k === pags.length - 1) g.appendChild(elHtml("div", "r-fontes", "<b>Fontes e responsabilidade técnica</b><p>" + FONTES + "</p>"));
+      g.appendChild(elHtml("div", "r-rod", "<span>SISTID · " + esc(m.terr) + " · Relatório nº " + m.num + "</span><span>Página " + (k + 1) + " de " + pags.length + "</span>"));
+    });
+    return pags.length;
+  }
+  function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   // ---------- PDF (texto real, via jsPDF) ----------
   function tx(d, s, x, y, sz, cor, b, al) {
@@ -109,6 +179,7 @@
     if (l) { d.setDrawColor(l); d.setLineWidth(K); }
     d.rect(x * K, y * K, w * K, h * K, f && l ? "FD" : f ? "F" : "S");
   }
+  var LIM_PDF = 975;   // y máximo do conteúdo em cada página (o rodapé e a caixa "Fontes" ficam abaixo)
   function pdf(m) {
     var d = new window.jspdf.jsPDF({ unit: "pt", format: "a4" }), y;
     d.addImage(LOGO, "PNG", 48 * K, 50 * K, 44 * K, 54 * K);
@@ -135,42 +206,68 @@
       rc(d, x, y, 166, 76, k[2], "#E4E9EB"); tx(d, String(k[1]), x + 12, y + 36, 24, G, 1); tx(d, k[0], x + 12, y + 58, 10, CZ);
     });
     y += 118;
-    tx(d, "2. Resultados dos indicadores de " + m.cat.nome, 48, y, 17, G, 1); y += 18;
-    rc(d, 48, y, 698, 40, "#E8F2ED");
-    [["Indicador", 58], ["Meta", 286], ["Resultado", 376], ["Alcance¹", 466], ["Status", 546]].forEach(function (h) { tx(d, h[0], h[1], y + 24, 9, G, 1); });
-    y += 40;
+    function novaPagina() { d.addPage(); y = 70; }
+    function tituloTabela(cont) {
+      tx(d, "2. Resultados dos indicadores de " + m.cat.nome + (cont ? " (continuação)" : ""), 48, y, 17, G, 1); y += 18;
+      rc(d, 48, y, 698, 40, "#E8F2ED");
+      [["Indicador", 58], ["Meta", 286], ["Resultado", 376], ["Alcance¹", 466], ["Status", 546]].forEach(function (h) { tx(d, h[0], h[1], y + 24, 9, G, 1); });
+      y += 40;
+    }
+    // nome do indicador em até 2 linhas dentro da coluna (indicadores criados pelo usuário podem ter nomes longos)
+    function nomeEmLinhas(t) {
+      d.setFont("helvetica", "normal"); d.setFontSize(9.5 * K);
+      var ls = d.splitTextToSize(String(t), 212 * K);
+      if (ls.length > 2) { ls = ls.slice(0, 2); ls[1] = ls[1].replace(/\s*\S{0,3}$/, "") + "…"; }
+      return ls;
+    }
+    if (y + 18 + 40 + 41 > LIM_PDF) novaPagina();
+    tituloTabela(false);
     m.sel.forEach(function (i) {
-      var s = ST[i.st];
-      tx(d, i.nome, 58, y + 25, 9.5, TX); tx(d, i.meta, 286, y + 25, 9.5, TX); tx(d, i.res, 376, y + 25, 9.5, TX);
+      var s = ST[i.st], ls;
+      if (y + 41 > LIM_PDF) { novaPagina(); tituloTabela(true); }
+      ls = nomeEmLinhas(i.nome);
+      ls.forEach(function (l, k) { tx(d, l, 58, ls.length > 1 ? y + 19 + k * 12 : y + 25, 9.5, TX); });
+      tx(d, i.meta, 286, y + 25, 9.5, TX); tx(d, i.res, 376, y + 25, 9.5, TX);
       tx(d, i.alc, 466, y + 25, 9.5, TX); tx(d, s[0], 546, y + 25, 9.5, s[1]);
       d.setDrawColor("#E4E9EB"); d.line(48 * K, (y + 41) * K, 746 * K, (y + 41) * K); y += 41;
     });
     if (!m.n) { tx(d, "Nenhum indicador selecionado.", 58, y + 25, 9.5, CZ); y += 41; }
+    if (y + 62 + 28 + 22 > LIM_PDF) novaPagina();
     tx(d, "¹ Alcance = resultado ÷ meta × 100, arredondado. Atualização: 30/06/2026.", 48, y + 22, 9, CZ); y += 62;
-    tx(d, "3. Prioridades para o próximo ciclo", 48, y, 17, G, 1); y += 28;
-    m.pr.forEach(function (t) {
-      d.setFillColor(TX); d.circle(54 * K, (y - 3.5) * K, 1.6 * K, "F"); tx(d, t, 64, y, 11.5, TX); y += 22;
-    });
+    if (m.pr.length) {
+      if (y + 28 + 22 > LIM_PDF) novaPagina();
+      tx(d, "3. Prioridades para o próximo ciclo", 48, y, 17, G, 1); y += 28;
+      m.pr.forEach(function (t) {
+        if (y > LIM_PDF) novaPagina();
+        d.setFillColor(TX); d.circle(54 * K, (y - 3.5) * K, 1.6 * K, "F"); tx(d, t, 64, y, 11.5, TX); y += 22;
+      });
+    }
+    // caixa "Fontes" só na última página; rodapé com a numeração em todas
+    var total = d.getNumberOfPages();
+    d.setPage(total);
     rc(d, 48, 1000, 698, 72, "#F8FAFB");
     tx(d, "Fontes e responsabilidade técnica", 60, 1022, 10, TX);
     d.setFont("helvetica", "normal"); d.setFontSize(9 * K);
     d.splitTextToSize(FONTES, 674 * K).forEach(function (l, i) { tx(d, l, 60, 1040 + i * 13, 9, CZ); });
-    d.setDrawColor("#E4E9EB"); d.line(48 * K, 1086 * K, 746 * K, 1086 * K);
-    tx(d, "SISTID · TI Rio Verde · Relatório nº " + m.num, 48, 1104, 9, CZ);
-    tx(d, "Página 1 de 1", 746, 1104, 9, CZ, 0, "right");
-    return d.output("blob");
+    for (var pgn = 1; pgn <= total; pgn++) {
+      d.setPage(pgn);
+      d.setDrawColor("#E4E9EB"); d.line(48 * K, 1086 * K, 746 * K, 1086 * K);
+      tx(d, "SISTID · " + m.terr + " · Relatório nº " + m.num, 48, 1104, 9, CZ);
+      tx(d, "Página " + pgn + " de " + total, 746, 1104, 9, CZ, 0, "right");
+    }
+    return d;
   }
 
   // ---------- CSV (separador ";" e BOM, para abrir certo no Excel em português) ----------
   function csv(m) {
-    var L = [["Relatório", "Monitoramento e avaliação territorial"], ["Território", "TI Rio Verde"], ["Categoria", m.cat.nome], ["Comunidades", m.comLinha.replace(/\.$/, "")], ["Período", "Janeiro a junho de 2026"], [],
+    var L = [["Relatório", "Monitoramento e avaliação territorial"], ["Território", m.terr], ["Categoria", m.cat.nome], ["Comunidades", m.comLinha.replace(/\.$/, "")], ["Período", "Janeiro a junho de 2026"], [],
       ["Indicador", "Meta", "Resultado", "Alcance", "Status", "Última atualização"]];
     m.sel.forEach(function (i) { L.push([i.nome, i.meta, i.res, i.alc, ST[i.st][0], i.up]); });
     var txt = L.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
     return new Blob(["\ufeff" + txt], { type: "text/csv;charset=utf-8" });
   }
 
-  function arquivo(cfg) { var m = modelo(cfg); return cfg.fmt === "csv" ? csv(m) : pdf(m); }
+  function arquivo(cfg) { var m = modelo(cfg); return cfg.fmt === "csv" ? csv(m) : pdf(m).output("blob"); }
   function salvar(blob, nome) {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
@@ -185,6 +282,7 @@
   function lerCfg() {
     return {
       num: proxNum(), emit: hoje(),
+      terr: $("#f-terr").value,
       com: $("#f-com").value,
       cat: $("#f-cat").value,
       ids: indsDaCat($("#f-cat").value).filter(function (i) { return $("#i-" + i.id) && $("#i-" + i.id).checked; }).map(function (i) { return i.id; }),
@@ -193,25 +291,29 @@
   }
   function escala() {
     var box = $("#prev-box"), s = box.clientWidth / 794;
-    $("#rel").style.transform = "scale(" + s + ")"; box.style.height = 1123 * s + "px";
+    $("#rel").style.transform = "scale(" + s + ")"; box.style.height = $("#rel").offsetHeight * s + "px";
   }
   function atualizar() {
     var cfg = lerCfg(), m = modelo(cfg);
-    $("#rel").innerHTML = htmlRel(m);
+    var np = montarPaginas(m);
+    $("#pag-info").textContent = "A4 · " + np + (np === 1 ? " página" : " páginas");
     $("#cont").textContent = m.n + (m.n === 1 ? " selecionado" : " selecionados");
     var tot = indsDaCat(m.cat.id).length;
     $("#grupo-nome").textContent = m.cat.nome;
-    $("#grupo").textContent = m.n === tot ? "· " + (tot === 1 ? "selecionado" : "todos selecionados") : "· " + m.n + " de " + tot + " selecionados";
-    $("#resumo").textContent = m.n + (m.n === 1 ? " indicador" : " indicadores") + " · 1 página";
+    $("#grupo").textContent = !tot ? "· nenhum indicador neste recorte" : m.n === tot ? "· " + (tot === 1 ? "selecionado" : "todos selecionados") : "· " + m.n + " de " + tot + " selecionados";
+    $("#resumo").textContent = m.n + (m.n === 1 ? " indicador" : " indicadores") + " · " + np + (np === 1 ? " página" : " páginas");
     $("#rod-prev").textContent = cfg.fmt === "csv" ? "Prévia do relatório · o CSV leva só a tabela de dados" : "Visualização para impressão · PDF";
     document.querySelectorAll(".gerar").forEach(function (b) { b.disabled = !m.n; });
     escala();
   }
-  // Mostra os indicadores da categoria escolhida (todos já marcados)
-  function listarInds() {
-    $("#ck").innerHTML = indsDaCat($("#f-cat").value).map(function (i) {
-      return '<label><input type="checkbox" id="i-' + i.id + '" checked> ' + i.nome + "</label>";
-    }).join("");
+  // Mostra os indicadores da categoria que estão no território/comunidade escolhidos (todos já marcados).
+  // manter = true: ao mudar só o território ou a comunidade, o que o usuário desmarcou continua desmarcado.
+  function listarInds(manter) {
+    var desmarcados = {}, lista = indsDaCat($("#f-cat").value);
+    if (manter) document.querySelectorAll("#ck input").forEach(function (c) { if (!c.checked) desmarcados[c.id] = true; });
+    $("#ck").innerHTML = lista.length ? lista.map(function (i) {
+      return '<label><input type="checkbox" id="i-' + i.id + '"' + (desmarcados["i-" + i.id] ? "" : " checked") + "> " + esc(i.nome) + (i.nova ? ' <small style="color:var(--cinza)">· criado pelo usuário</small>' : "") + "</label>";
+    }).join("") : '<p class="leg" style="margin:6px 0">Nenhum indicador desta categoria está aplicado ao território ou à comunidade selecionados.</p>';
   }
   function toast(t) {
     var e = $("#toast"); e.querySelector("span").textContent = t; e.hidden = false;
@@ -224,16 +326,26 @@
     }).join("") : '<tr><td colspan="5" style="color:var(--cinza)">Nenhum relatório gerado ainda. Os relatórios que você gerar aparecem aqui.</td></tr>';
   }
 
+  // Territórios e comunidades: as comunidades mudam conforme o território escolhido
+  $("#f-terr").innerHTML = Object.keys(TERR).map(function (t) { return "<option>" + t + "</option>"; }).join("");
+  function listarComunidades() {
+    var nomes = Object.keys(TERR[$("#f-terr").value].comunidades);
+    $("#f-com").innerHTML = '<option value="todas">Todas as comunidades (' + nomes.length + ")</option>" +
+      nomes.map(function (c) { return "<option>" + c + "</option>"; }).join("");
+  }
+  listarComunidades();
   $("#f-cat").innerHTML = CATS.map(function (c) { return '<option value="' + c.id + '">' + c.nome + "</option>"; }).join("");
   $("#cfg").addEventListener("change", function (e) {
     if (e.target.id === "f-cat") listarInds();
+    if (e.target.id === "f-terr") listarComunidades();
+    if (e.target.id === "f-terr" || e.target.id === "f-com") listarInds(true);
     atualizar();
   });
   document.querySelectorAll(".gerar").forEach(function (b) {
     b.addEventListener("click", function () {
       var cfg = lerCfg();
       if (!baixar(cfg)) return;
-      HIST.unshift({ nome: "Relatório semestral · " + catPorId(cfg.cat).nome + (cfg.com === "todas" ? "" : " · " + cfg.com), sub: "TI Rio Verde · " + cfg.ids.length + (cfg.ids.length === 1 ? " indicador" : " indicadores") + " · Gestor", per: "Jan – jun 2026", data: cfg.emit, fmt: cfg.fmt, cfg: cfg });
+      HIST.unshift({ nome: "Relatório semestral · " + catPorId(cfg.cat).nome + (cfg.com === "todas" ? "" : " · " + cfg.com), sub: (TERR[cfg.terr] ? cfg.terr : TERR_PADRAO) + " · " + cfg.ids.length + (cfg.ids.length === 1 ? " indicador" : " indicadores") + " · Gestor", per: "Jan – jun 2026", data: cfg.emit, fmt: cfg.fmt, cfg: cfg });
       guardarHist(); hist(); atualizar();
       if (window.sincronizar) window.sincronizar();
       toast("Relatório gerado e baixado.");
@@ -249,6 +361,11 @@
   $("#toast button").addEventListener("click", function () { $("#toast").hidden = true; });
   window.addEventListener("resize", escala);
 
-  window.SISTID = { modelo: modelo, htmlRel: htmlRel, csv: csv };
+  // Se os indicadores mudarem em outra tela (ou aba), a lista é refeita sem perder o que foi desmarcado
+  window.addEventListener("storage", function (e) {
+    if (e.key !== CH_INDS) return;
+    IND = montarInds(); listarInds(true); atualizar();
+  });
+  window.SISTID = Object.assign(window.SISTID || {}, { modelo: modelo, csv: csv });
   listarInds(); hist(); atualizar();
 })();
