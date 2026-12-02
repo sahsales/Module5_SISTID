@@ -48,7 +48,7 @@
       <section class="card filtros" aria-label="Filtros">
         <label>Território<select id="f-territorio"></select></label>
         <label>Comunidades<select id="f-comunidade"></select></label>
-        <label>Período<select><option>Janeiro a junho de 2026</option></select></label>
+        <label>Período<select id="f-periodo"></select></label>
         <button type="button">Filtros</button>
       </section>
 
@@ -551,6 +551,13 @@
     // A meta guarda só a lista de comunidades escolhidas (m.comunidades); os territórios são deduzidos dela.
     // Metas sem essa lista (as pactuadas e as cadastradas antes deste recurso) valem para todos os territórios e comunidades.
     var selFiltroT = document.getElementById("f-territorio"), selFiltroC = document.getElementById("f-comunidade");
+    // Filtro de período (semestres): a meta aparece no período em que foi criada. As metas cumpridas ficam guardadas e aparecem em qualquer período.
+    var selPeriodo = document.getElementById("f-periodo"), SP = window.SISTID_PERIODO, PER = SP.montar(selPeriodo);
+    function noPeriodo(prazo) { return SP.contem(PER.atual(), prazo); }
+    function periodoAtivo() { return !PER.emPadrao(); }
+    function criadaIsoDe(id) { var m = metaPorId(id); return dataLocalIso(m ? m.criadaEm : CRIADA_PACTUADA); }   // data de criação (AAAA-MM-DD)
+    // Troca o período para o que contém a data (ou volta ao padrão se esse ano ainda não está na lista)
+    function mostrarPeriodoDe(prazo) { if (!noPeriodo(prazo)) PER.definir(SP.valorPara(prazo) || SP.padrao().valor); }
     function nomeTerr(t) { return t.replace(/^TI /, ""); }
     function terrDaComunidade(c) { return Object.keys(TERR).filter(function (t) { return Object.prototype.hasOwnProperty.call(TERR[t].comunidades, c); })[0]; }
     function comunidadesValidas(lista) {
@@ -697,7 +704,7 @@
 
     function pactuadaInativa(i) { return inativas.some(function (r) { return r.tipo === "pactuada" && r.origemId === i; }); }
     function idsDaCat(c) { return c.ind.filter(function (i) { return excluidas.indexOf(i) < 0 && !pactuadaInativa(i); }).concat(metas.filter(function (m) { return m.cat === c.id; }).map(function (m) { return m.id; })); }
-    function idsAtivosDaCat(c) { return idsDaCat(c).filter(function (i) { return !E(i).cumprida && localNoFiltro(comunidadesDoId(i)); }); }
+    function idsAtivosDaCat(c) { return idsDaCat(c).filter(function (i) { return !E(i).cumprida && localNoFiltro(comunidadesDoId(i)) && noPeriodo(criadaIsoDe(i)); }); }
     function y(d, v) { return 160 - (v - d.min) / (d.max - d.min) * 140; }
     function serie(d) {
       var lb = d.labels || meses;
@@ -790,7 +797,7 @@
     });
 
     function publicarResumo() {
-      var total = 0, andamento = 0, naoIniciadas = 0, soma = 0, alertas = [], proximas = [];
+      var total = 0, andamento = 0, naoIniciadas = 0, soma = 0, alertas = [], proximas = [], lista = [];
       CATS.forEach(function (c) {
         idsDaCat(c).forEach(function (i) {
           var d = E(i), pc = parseInt(d.alc, 10) || 0, falta;
@@ -801,13 +808,17 @@
             proximas.push({ id: i, titulo: d.titulo, res: d.res, meta: d.meta, alc: pc, falta: fmtU(falta, d.un), cat: c.nome });
           }
           soma += Math.min(parseInt(d.alc, 10) || 0, 100);
+          // uma linha por meta (inclusive as cumpridas), com a data de criação e o prazo: a Visão geral monta os números do período escolhido a partir daqui
+          falta = d.metaVal > d.real ? Math.round((d.metaVal - d.real) * 100) / 100 : 0;
+          lista.push({ id: i, titulo: d.titulo, cat: c.nome, cls: d.cls, cumprida: !!d.cumprida, alc: pc, res: d.res, meta: d.meta, falta: falta ? fmtU(falta, d.un) : "",
+            resp: X(i).resp, atual: d.atual, prazo: d.prazoIso || "", criada: criadaIsoDe(i), naoIniciada: !d.cumprida && !(d.real > 0) });
           if (!d.cumprida && (d.cls === "alta" || d.cls === "media"))
             alertas.push({ id: i, titulo: d.titulo, cls: d.cls, res: d.res, meta: d.meta, alc: parseInt(d.alc, 10) || 0, resp: X(i).resp, cat: c.nome, atual: d.atual });
         });
       });
       alertas.sort(function (a, b) { return (a.cls === b.cls ? 0 : a.cls === "alta" ? -1 : 1) || a.alc - b.alc; });
       proximas.sort(function (a, b) { return b.alc - a.alc; });
-      gravarLS(CH_RESUMO, { total: total, andamento: andamento, naoIniciadas: naoIniciadas, cumpridas: total - andamento, media: total ? Math.round(soma / total) : 0, alertas: alertas, proximas: proximas, em: new Date().toISOString() });
+      gravarLS(CH_RESUMO, { total: total, andamento: andamento, naoIniciadas: naoIniciadas, cumpridas: total - andamento, media: total ? Math.round(soma / total) : 0, alertas: alertas, proximas: proximas, lista: lista, em: new Date().toISOString() });
     }
 
     // Lista de todos os indicadores de cada categoria (ativos e cumpridos, inclusive os criados pelo usuário),
@@ -819,7 +830,7 @@
         idsDaCat(c).forEach(function (i) {
           var d = E(i), falta = d.metaVal > d.real ? Math.round((d.metaVal - d.real) * 100) / 100 : 0;
           lista.push({ id: i, cat: c.id, nome: d.titulo, meta: d.meta, res: d.res, alc: d.alc, st: mapa[d.cls] || "atencao",
-            up: d.atual, nova: !!d.nova, falta: falta ? fmtU(falta, d.un) : "", com: comunidadesDoId(i) });
+            up: d.atual, nova: !!d.nova, falta: falta ? fmtU(falta, d.un) : "", com: comunidadesDoId(i), prazo: d.prazoIso || "", criada: criadaIsoDe(i) });
         });
       });
       gravarLS(CH_REL, lista);
@@ -926,7 +937,7 @@
       t("k-prazo", prx.rot); t("k-prazo-p", prx.sub);
 
       tbody.innerHTML = ids.map(function (i) { return linhaHtml(i); }).join("") +
-        '<tr id="sem-resultado" hidden><td colspan="8" style="color:var(--cinza);text-align:center;padding:28px 16px">' + (n ? "Nenhuma meta encontrada com os filtros selecionados." : filtroLocalAtivo() ? "Nenhuma meta em andamento ou atrasada nesta categoria para o território ou comunidade selecionado." : "Nenhuma meta em andamento ou atrasada nesta categoria.") + '</td></tr>';
+        '<tr id="sem-resultado" hidden><td colspan="8" style="color:var(--cinza);text-align:center;padding:28px 16px">' + (n ? "Nenhuma meta encontrada com os filtros selecionados." : (filtroLocalAtivo() || periodoAtivo()) ? "Nenhuma meta em andamento ou atrasada nesta categoria para os filtros selecionados." : "Nenhuma meta em andamento ou atrasada nesta categoria.") + '</td></tr>';
       linhas = tbody.querySelectorAll("tr[data-id]");
       totalLinhas = n;
       if (!manter) { document.getElementById("busca").value = ""; filtroStatus = null; }
@@ -1149,7 +1160,7 @@
 
     // ---- Metas inativas ----
     var dlgInat = document.getElementById("modal-inativas"), tbInat = document.getElementById("linhas-inat"), btnInat = document.getElementById("btn-inativas");
-    function inativasDaCat() { return cat ? inativas.filter(function (r) { return r.meta.cat === cat.id && localNoFiltro(comunidadesDaMeta(r.meta)); }) : []; }
+    function inativasDaCat() { return cat ? inativas.filter(function (r) { return r.meta.cat === cat.id && localNoFiltro(comunidadesDaMeta(r.meta)) && noPeriodo(dataLocalIso(r.meta.criadaEm)); }) : []; }
     function atualizarBotaoInativas() { var n = inativasDaCat().length; btnInat.textContent = "Ver metas inativas" + (n ? " (" + n + ")" : ""); }
     function renderInativas() {
       var lista = inativasDaCat().sort(function (a, b) { return new Date(b.inativadaEm) - new Date(a.inativadaEm); });
@@ -1389,6 +1400,8 @@
       fm.dlg.close();
       if (rec && dlgInat.open) dlgInat.close();
       if (!localNoFiltro(locais)) { selFiltroT.value = ""; selFiltroT.dispatchEvent(new Event("change")); }
+      mostrarPeriodoDe(dataLocalIso(meta.criadaEm));
+      var foraDoFiltro = !noPeriodo(dataLocalIso(meta.criadaEm));
       renderCat(cid);
       var tr = tbody.querySelector('tr[data-id="' + meta.id + '"]');
       if (tr) {
@@ -1397,7 +1410,7 @@
         tr.scrollIntoView({ block: "center", behavior: "smooth" });
       }
       aviso(rec ? "Meta “" + indNome + "” reativada (" + catPorId(cid).nome + ") com data limite em " + fmtPrazo(prazo) + "."
-                : "Meta de " + fmtU(valor, u) + " adicionada ao indicador “" + indNome + "” (" + catPorId(cid).nome + "), com data limite em " + fmtPrazo(prazo) + ".");
+                : "Meta de " + fmtU(valor, u) + " adicionada ao indicador “" + indNome + "” (" + catPorId(cid).nome + "), com data limite em " + fmtPrazo(prazo) + "." + (foraDoFiltro ? " Ela foi criada num período que não está no filtro e aparece quando ele estiver disponível." : ""));
     }
 
     document.getElementById("btn-add-meta").addEventListener("click", function () { abrirMeta(null); });
@@ -1418,6 +1431,7 @@
     // Filtros de território e comunidade: mostram só as metas aplicadas ao que foi escolhido
     selFiltroT.addEventListener("change", function () { renderCat(cat.id, true); });
     selFiltroC.addEventListener("change", function () { renderCat(cat.id, true); });
+    selPeriodo.addEventListener("change", function () { renderCat(cat.id, true); });
 
     renderCat("gat");
 
@@ -1427,6 +1441,7 @@
       c = CATS.filter(function (x) { return idsDaCat(x).indexOf(h) >= 0; })[0];
       if (!c) return;
       if (!localNoFiltro(comunidadesDoId(h))) { selFiltroT.value = ""; selFiltroT.dispatchEvent(new Event("change")); selFiltroC.value = ""; }
+      if (!E(h).cumprida) mostrarPeriodoDe(criadaIsoDe(h));
       renderCat(c.id);
       if (E(h).cumprida) {
         renderCumpridas();

@@ -39,7 +39,7 @@
       <section class="card filtros" aria-label="Filtros">
         <label>Território<select id="f-territorio"><option value="">Todos os territórios</option></select></label>
         <label>Comunidades<select id="f-comunidade"><option value="">Todas as comunidades</option></select></label>
-        <label>Período<select><option>Janeiro a junho de 2026</option></select></label>
+        <label>Período<select id="f-periodo"></select></label>
         <button type="button">Filtros</button>
       </section>
 
@@ -51,18 +51,14 @@
       </section>
 
       <section class="grade">
-        <div class="card">
+        <div class="card" id="card-evolucao">
           <h2>Evolução das ações</h2>
-          <p class="leg">Janeiro a junho de 2026 · 128 ações executadas</p>
-          <svg data-anim viewBox="0 0 580 200" role="img" aria-label="Linha de ações executadas e meta mensal, de janeiro a junho">
-            <g stroke="#E4E9EB"><path d="M40 20H560M40 66.7H560M40 113.3H560M40 160H560"/></g>
-            <g text-anchor="end"><text x="30" y="24">40</text><text x="30" y="70">30</text><text x="30" y="117">20</text><text x="30" y="164">10</text></g>
-            <g text-anchor="middle"><text x="40" y="185">Jan</text><text x="140" y="185">Fev</text><text x="240" y="185">Mar</text><text x="340" y="185">Abr</text><text x="440" y="185">Mai</text><text x="540" y="185">Jun</text></g>
-            <polyline points="40,136.7 140,108.7 240,85.3 340,85.3 440,62 540,38.7" fill="none" stroke="#D7B548" stroke-width="2" stroke-dasharray="6 4"/>
-            <polyline points="40,155.3 140,132 240,108.7 340,99.3 440,71.3 540,62" fill="none" stroke="#155344" stroke-width="2.5"/>
-            <g fill="#155344"><circle cx="40" cy="155.3" r="3"/><circle cx="140" cy="132" r="3"/><circle cx="240" cy="108.7" r="3"/><circle cx="340" cy="99.3" r="3"/><circle cx="440" cy="71.3" r="3"/><circle cx="540" cy="62" r="3"/></g>
-          </svg>
-          <div class="legenda"><span><i class="pt" style="background:var(--verde)"></i>Ações executadas</span><span><i class="pt" style="background:var(--ouro)"></i>Meta mensal</span></div>
+          <p class="leg" id="evo-leg"></p>
+          <p class="leg" data-vazio style="display:none">Sem dados registrados neste período.</p>
+          <div data-corpo>
+            <svg data-anim id="evo-svg" viewBox="0 0 580 200" role="img" aria-label="Linha de ações executadas e meta mensal no período"></svg>
+            <div class="legenda"><span><i class="pt" style="background:var(--verde)"></i>Ações executadas</span><span><i class="pt" style="background:var(--ouro)"></i>Meta mensal</span></div>
+          </div>
         </div>
 
         <div class="card">
@@ -72,49 +68,36 @@
           <p class="leg" id="comparacao-total" style="margin-top:24px"></p>
         </div>
 
-        <div class="card">
+        <div class="card" id="card-fontes">
           <h2>Fontes de dados</h2>
-          <p class="leg">Origem dos registros utilizados no monitoramento</p>
-          <div class="duplo">
-            <svg data-anim viewBox="0 0 120 120" width="180" role="img" aria-label="240 registros validados por fonte">
-              <g data-rosca fill="none" stroke-width="14" transform="rotate(-90 60 60)">
-                <circle cx="60" cy="60" r="45" pathLength="100" stroke="#155344" stroke-dasharray="10 90"/>
-                <circle cx="60" cy="60" r="45" pathLength="100" stroke="#559C85" stroke-dasharray="20 80" stroke-dashoffset="-10"/>
-                <circle cx="60" cy="60" r="45" pathLength="100" stroke="#D7B548" stroke-dasharray="10 90" stroke-dashoffset="-30"/>
-                <circle cx="60" cy="60" r="45" pathLength="100" stroke="#78878A" stroke-dasharray="20 80" stroke-dashoffset="-40"/>
-                <circle cx="60" cy="60" r="45" pathLength="100" stroke="#A7C2B7" stroke-dasharray="40 60" stroke-dashoffset="-60"/>
-              </g>
-              <text x="60" y="64" text-anchor="middle" style="font-size:20px;font-weight:500;fill:#1C2B2A">240</text>
+          <p class="leg" id="fontes-leg"></p>
+          <p class="leg" data-vazio style="display:none">Sem dados registrados neste período.</p>
+          <div class="duplo" data-corpo>
+            <svg data-anim id="rosca-svg" viewBox="0 0 120 120" width="180" role="img" aria-label="Registros validados por fonte">
+              <g data-rosca id="rosca-g" fill="none" stroke-width="14" transform="rotate(-90 60 60)"></g>
+              <text id="rosca-n" x="60" y="64" text-anchor="middle" style="font-size:20px;font-weight:500;fill:#1C2B2A"></text>
               <text x="60" y="76" text-anchor="middle" style="font-size:6px">registros validados</text>
             </svg>
-            <div class="fontes">
-              <p><span><i class="pt" style="background:#155344"></i>IBGE<small>24 registros</small></span><b>10%</b></p>
-              <p><span><i class="pt" style="background:#559C85"></i>INPE<small>48 registros</small></span><b>20%</b></p>
-              <p><span><i class="pt" style="background:#D7B548"></i>INMET<small>24 registros</small></span><b>10%</b></p>
-              <p><span><i class="pt" style="background:#78878A"></i>MapBiomas<small>48 registros</small></span><b>20%</b></p>
-              <p><span><i class="pt" style="background:#A7C2B7"></i>FUNAI<small>96 registros</small></span><b>40%</b></p>
-            </div>
+            <div class="fontes" id="fontes-lista"></div>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="card-dimensoes">
           <h2>Desempenho por dimensão</h2>
-          <p class="leg">Índice sintético de 0 a 100</p>
-          <div class="duplo">
+          <p class="leg" id="dim-leg"></p>
+          <p class="leg" data-vazio style="display:none">Sem dados registrados neste período.</p>
+          <div class="duplo" data-corpo>
             <svg data-anim viewBox="0 0 300 200" width="300" role="img" aria-label="Radar de desempenho por dimensão">
               <g transform="translate(50 0)" fill="none" stroke="#E4E9EB">
                 <polygon points="100,30 160.6,65 160.6,135 100,170 39.4,135 39.4,65"/>
                 <polygon points="100,65 130.3,82.5 130.3,117.5 100,135 69.7,117.5 69.7,82.5"/>
-                <polygon data-radar data-cx="100" data-cy="100" vector-effect="non-scaling-stroke" points="100,49.6 141.2,76.2 149.1,128.4 100,152.5 61.2,122.4 52.7,72.7" fill="rgba(85,156,133,.2)" stroke="#155344" stroke-width="2"/>
+                <polygon id="radar-poly" data-radar data-cx="100" data-cy="100" vector-effect="non-scaling-stroke" points="100,49.6 141.2,76.2 149.1,128.4 100,152.5 61.2,122.4 52.7,72.7" fill="rgba(85,156,133,.2)" stroke="#155344" stroke-width="2"/>
               </g>
               <g text-anchor="middle"><text x="150" y="20">Gestão Ambiental e Territorial</text><text x="150" y="190">Governança Territorial</text></g>
               <text x="216" y="62">Econômico</text><text x="216" y="141">Social, Saúde</text><text x="216" y="153">e Educação</text>
               <g text-anchor="end"><text x="84" y="141">Políticas</text><text x="84" y="153">Públicas</text><text x="84" y="62">Territorial</text></g>
             </svg>
-            <div class="dim">
-              <p>Gestão Ambiental e Territorial <b>72/100</b></p><p>Econômico <b>68/100</b></p><p>Social, Saúde e Educação <b>81/100</b></p>
-              <p>Governança Territorial <b>75/100</b></p><p>Políticas Públicas <b>64/100</b></p><p>Territorial <b>78/100</b></p>
-            </div>
+            <div class="dim" id="dim-lista"></div>
           </div>
         </div>
       </section>
@@ -138,6 +121,17 @@
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="core.js"></script>
+  <script src="periodos.js"></script>
+  <script>
+// Filtro de período (semestres). Padrão: os dois semestres do ano atual. As telas abaixo se refazem quando ele muda.
+(function () {
+  var sel = document.getElementById("f-periodo"), P = window.SISTID_PERIODO.montar(sel);
+  window.PERIODO_VG = { atual: P.atual, aoMudar: function (fn) { sel.addEventListener("change", fn); } };
+  function titulo() { window.SISTID_RESUMO_PERIODO = "Período: " + P.atual().longo; }
+  titulo(); sel.addEventListener("change", titulo);
+})();
+  </script>
   <script>
 // Liga o painel inicial aos dados reais de "Indicadores e metas":
 //  - card "Metas em andamento" (metas em andamento + não iniciadas) e card "Metas cumpridas" (cumpridas de todas as criadas);
@@ -147,15 +141,31 @@
 // (inclui as não iniciadas). Sem resumo salvo, ficam os valores que já estão na página.
 (function () {
   var CH = "sistid-resumo-metas", MAX_ALERTAS = 5, MAX_EXTRA = 4, DIAS_PARADO = 30;
-  // Dados de exemplo para os dois blocos de baixo quando "Indicadores e metas" ainda não foi aberto
-  // (assim que a página de indicadores grava o resumo, os dados reais passam a valer).
-  var PADRAO = {"alertas": [{"id": "faturamento", "titulo": "Faturamento anual", "cls": "alta", "res": "R$ 168 mil", "meta": "R$ 480 mil", "alc": 35, "resp": "Rafael Nogueira · Associações e Cooperativas Produtivas", "cat": "Econômico", "atual": "30/06/2026"}, {"id": "cursos", "titulo": "Quantidade de cursos oferecidos", "cls": "alta", "res": "7 cursos", "meta": "12 cursos", "alc": 58, "resp": "Marcos Teixeira · Equipe de Educação e Formação", "cat": "Social, Saúde e Educação", "atual": "29/06/2026"}, {"id": "rondas", "titulo": "Rondas de vigilância territorial", "cls": "alta", "res": "16 rondas", "meta": "24 rondas", "alc": 67, "resp": "Roberto Alves · Equipe de Proteção Territorial", "cat": "Gestão Ambiental e Territorial", "atual": "30/06/2026"}, {"id": "investimento", "titulo": "Investimento anual", "cls": "media", "res": "R$ 1,08 milhão", "meta": "R$ 2,4 milhões", "alc": 45, "resp": "André Cardoso · Articulação de Políticas Públicas", "cat": "Políticas Públicas", "atual": "26/06/2026"}, {"id": "areas", "titulo": "Áreas em recuperação", "cls": "media", "res": "35 ha", "meta": "50 ha", "alc": 70, "resp": "Juliana Prado · Equipe Ambiental", "cat": "Gestão Ambiental e Territorial", "atual": "29/06/2026"}, {"id": "cobertura", "titulo": "Cobertura territorial monitorada", "cls": "media", "res": "72%", "meta": "90%", "alc": 80, "resp": "Mariana Tavares · Coordenação de Monitoramento Territorial", "cat": "Gestão Ambiental e Territorial", "atual": "30/06/2026"}, {"id": "familias", "titulo": "Famílias produtoras", "cls": "media", "res": "96 famílias", "meta": "120 famílias", "alc": 80, "resp": "Patrícia Lima · Equipe de Desenvolvimento Econômico", "cat": "Econômico", "atual": "28/06/2026"}, {"id": "saneamento", "titulo": "Saneamento básico", "cls": "media", "res": "78%", "meta": "85%", "alc": 92, "resp": "Luciana Ferraz · Equipe de Saúde e Saneamento", "cat": "Social, Saúde e Educação", "atual": "27/06/2026"}], "proximas": [{"id": "saneamento", "titulo": "Saneamento básico", "res": "78%", "meta": "85%", "alc": 92, "falta": "7%", "cat": "Social, Saúde e Educação"}, {"id": "cobertura", "titulo": "Cobertura territorial monitorada", "res": "72%", "meta": "90%", "alc": 80, "falta": "18%", "cat": "Gestão Ambiental e Territorial"}, {"id": "familias", "titulo": "Famílias produtoras", "res": "96 famílias", "meta": "120 famílias", "alc": 80, "falta": "24 famílias", "cat": "Econômico"}, {"id": "areas", "titulo": "Áreas em recuperação", "res": "35 ha", "meta": "50 ha", "alc": 70, "falta": "15 ha", "cat": "Gestão Ambiental e Territorial"}]};
+  // Dados de exemplo (as 12 metas pactuadas) para quando "Indicadores e metas" ainda não foi aberto: assim que a página
+  // de indicadores grava o resumo, a lista real de metas passa a valer. Cada meta entra no período em que foi criada
+  // (as pactuadas são de 01/01/2026), cumpridas ou não.
+  var PADRAO_LISTA = [
+    { id: "faturamento", titulo: "Faturamento anual", cls: "alta", cumprida: false, alc: 35, res: "R$ 168 mil", meta: "R$ 480 mil", falta: "", resp: "Rafael Nogueira · Associações e Cooperativas Produtivas", cat: "Econômico", atual: "30/06/2026", criada: "2026-01-01", prazo: "2026-12-31" },
+    { id: "cursos", titulo: "Quantidade de cursos oferecidos", cls: "alta", cumprida: false, alc: 58, res: "7 cursos", meta: "12 cursos", falta: "", resp: "Marcos Teixeira · Equipe de Educação e Formação", cat: "Social, Saúde e Educação", atual: "29/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
+    { id: "rondas", titulo: "Rondas de vigilância territorial", cls: "alta", cumprida: false, alc: 67, res: "16 rondas", meta: "24 rondas", falta: "", resp: "Roberto Alves · Equipe de Proteção Territorial", cat: "Gestão Ambiental e Territorial", atual: "30/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
+    { id: "investimento", titulo: "Investimento anual", cls: "media", cumprida: false, alc: 45, res: "R$ 1,08 milhão", meta: "R$ 2,4 milhões", falta: "", resp: "André Cardoso · Articulação de Políticas Públicas", cat: "Políticas Públicas", atual: "26/06/2026", criada: "2026-01-01", prazo: "2026-12-31" },
+    { id: "areas", titulo: "Áreas em recuperação", cls: "media", cumprida: false, alc: 70, res: "35 ha", meta: "50 ha", falta: "15 ha", resp: "Juliana Prado · Equipe Ambiental", cat: "Gestão Ambiental e Territorial", atual: "29/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
+    { id: "cobertura", titulo: "Cobertura territorial monitorada", cls: "media", cumprida: false, alc: 80, res: "72%", meta: "90%", falta: "18%", resp: "Mariana Tavares · Coordenação de Monitoramento Territorial", cat: "Gestão Ambiental e Territorial", atual: "30/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
+    { id: "familias", titulo: "Famílias produtoras", cls: "media", cumprida: false, alc: 80, res: "96 famílias", meta: "120 famílias", falta: "24 famílias", resp: "Patrícia Lima · Equipe de Desenvolvimento Econômico", cat: "Econômico", atual: "28/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
+    { id: "saneamento", titulo: "Saneamento básico", cls: "media", cumprida: false, alc: 92, res: "78%", meta: "85%", falta: "7%", resp: "Luciana Ferraz · Equipe de Saúde e Saneamento", cat: "Social, Saúde e Educação", atual: "27/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
+    { id: "agua", titulo: "Pontos de água monitorados", cls: "cumprida", cumprida: true, alc: 100, res: "12 pontos", meta: "12 pontos", falta: "", resp: "Carlos Mendes · Equipe de Recursos Hídricos", cat: "Gestão Ambiental e Territorial", atual: "30/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
+    { id: "alunos", titulo: "Alunos em formação", cls: "cumprida", cumprida: true, alc: 104, res: "312 alunos", meta: "300 alunos", falta: "", resp: "Helena Barros · Coordenação de Formação", cat: "Social, Saúde e Educação", atual: "30/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
+    { id: "reunioes", titulo: "Reuniões comunitárias realizadas", cls: "cumprida", cumprida: true, alc: 110, res: "22 reuniões", meta: "20 reuniões", falta: "", resp: "Sônia Oliveira · Equipe de Governança e Articulação", cat: "Governança Territorial", atual: "30/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
+    { id: "beneficiarios", titulo: "Beneficiários", cls: "cumprida", cumprida: true, alc: 115, res: "1.150 pessoas", meta: "1.000 pessoas", falta: "", resp: "Beatriz Souza · Equipe de Acesso a Direitos", cat: "Políticas Públicas", atual: "30/06/2026", criada: "2026-01-01", prazo: "2026-06-30" }
+  ];
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  // Perfil sem acesso a Indicadores e metas (Liderança Indígena): os links "Ver" não são nem criados.
+  var VER_METAS = !window.SISTID_PERFIS || window.SISTID_PERFIS.pode("indicadores.html");
 
   function ler() {
     try {
       var r = JSON.parse(localStorage.getItem(CH));
-      if (r && Number.isInteger(r.total) && Number.isInteger(r.andamento) && r.total >= 0 && r.andamento >= 0 && r.andamento <= r.total) return r;
+      if (r && Array.isArray(r.lista)) return r;
     } catch (e) {}
     return null;
   }
@@ -204,7 +214,7 @@
     dir.appendChild(document.createTextNode(dataCurta(a.atual)));
     dir.appendChild(el("span", "badge " + a.cls, a.cls === "alta" ? "● Alta" : "● Média"));
     link.href = "indicadores.html#" + encodeURIComponent(a.id);
-    dir.appendChild(link);
+    if (VER_METAS) dir.appendChild(link);
     var linha = el("div", "alerta");
     linha.appendChild(esq); linha.appendChild(dir);
     return linha;
@@ -223,9 +233,9 @@
     lista.slice(0, MAX_ALERTAS).forEach(function (a) { box.appendChild(linhaAlerta(a)); });
     var resto = lista.length - MAX_ALERTAS;
     if (resto > 0) {
-      var linha = el("div", "alerta"), c = el("div"), s = el("small", "", "+ " + plural(resto, "alerta de meta", "alertas de metas") + " · ");
+      var linha = el("div", "alerta"), c = el("div"), s = el("small", "", "+ " + plural(resto, "alerta de meta", "alertas de metas") + (VER_METAS ? " · " : ""));
       var l = el("a", "", "ver em Indicadores e metas →"); l.href = "indicadores.html";
-      s.appendChild(l); c.appendChild(s); linha.appendChild(c); box.appendChild(linha);
+      if (VER_METAS) s.appendChild(l); c.appendChild(s); linha.appendChild(c); box.appendChild(linha);
     }
   }
 
@@ -240,15 +250,15 @@
     esq.appendChild(el("small", "", sub));
     dir.forEach(function (n) { d.appendChild(n); });
     link.href = "indicadores.html#" + encodeURIComponent(id);
-    d.appendChild(link);
+    if (VER_METAS) d.appendChild(link);
     var linha = el("div", "alerta");
     linha.appendChild(esq); linha.appendChild(d);
     return linha;
   }
   function maisLinha(resto, singular, plural_) {
-    var linha = el("div", "alerta"), c = el("div"), s = el("small", "", "+ " + plural(resto, singular, plural_) + " · ");
+    var linha = el("div", "alerta"), c = el("div"), s = el("small", "", "+ " + plural(resto, singular, plural_) + (VER_METAS ? " · " : ""));
     var l = el("a", "", "ver em Indicadores e metas →"); l.href = "indicadores.html";
-    s.appendChild(l); c.appendChild(s); linha.appendChild(c);
+    if (VER_METAS) s.appendChild(l); c.appendChild(s); linha.appendChild(c);
     return linha;
   }
   function vazio(txt) { var l = el("div", "alerta"), c = el("div"); c.appendChild(el("small", "", txt)); l.appendChild(c); return l; }
@@ -295,20 +305,127 @@
     if (lista.length > MAX_EXTRA) box.appendChild(maisLinha(lista.length - MAX_EXTRA, "meta próxima", "metas próximas"));
   }
 
+  // Metas do período escolhido (pela data de criação) e os números que os cards e as listas mostram
+  function metasDoPeriodo() {
+    var r = ler(), per = window.PERIODO_VG.atual(), base = r ? r.lista : PADRAO_LISTA;
+    return base.filter(function (m) { return m && typeof m.id === "string" && window.SISTID_PERIODO.contem(per, m.criada); });
+  }
+  function resumir(lista) {
+    var total = lista.length, cumpridas = 0, nao = 0, soma = 0, alertas = [], proximas = [];
+    lista.forEach(function (m) {
+      var pc = parseInt(m.alc, 10) || 0;
+      soma += Math.min(pc, 100);
+      if (m.cumprida) { cumpridas++; return; }
+      if (m.naoIniciada) nao++;
+      if (m.cls === "alta" || m.cls === "media") alertas.push(m);
+      if (pc >= 70 && pc < 100 && m.falta) proximas.push(m);
+    });
+    alertas.sort(function (a, b) { return (a.cls === b.cls ? 0 : a.cls === "alta" ? -1 : 1) || a.alc - b.alc; });
+    proximas.sort(function (a, b) { return b.alc - a.alc; });
+    return { total: total, andamento: total - cumpridas, naoIniciadas: nao, media: total ? Math.round(soma / total) : 0, alertas: alertas, proximas: proximas };
+  }
   function mostrar() {
-    var r = ler();
-    if (r) { mostrarCard(r); mostrarAlertas(r); }
-    // sem resumo salvo (ou salvo antes destes blocos existirem), usa os dados de exemplo
-    mostrarParados(r && Array.isArray(r.alertas) ? r.alertas : PADRAO.alertas);
-    mostrarProximas(r && Array.isArray(r.proximas) ? r.proximas : PADRAO.proximas);
+    var r = resumir(metasDoPeriodo());
+    mostrarCard(r);
+    mostrarParados(r.alertas);
+    mostrarProximas(r.proximas);
   }
   mostrar();
+  window.PERIODO_VG.aoMudar(mostrar);
   window.addEventListener("storage", function (e) { if (e.key === CH) mostrar(); }); // outra aba mudou as metas
   window.addEventListener("pageshow", mostrar); // voltar pelo histórico do navegador
 })();
   </script>
 
   <script src="territorios.js"></script>
+  <script>
+// ===== Gráficos por período: evolução das ações, fontes de dados e desempenho por dimensão =====
+// Os dados de cada semestre vêm de periodos.js (dados de teste). Com os dois semestres escolhidos, os gráficos somam/juntam os dois.
+(function () {
+  var NS = "http://www.w3.org/2000/svg", COR = ["#155344", "#559C85", "#D7B548", "#78878A", "#A7C2B7"];
+  var DIMS = ["Gestão Ambiental e Territorial", "Econômico", "Social, Saúde e Educação", "Governança Territorial", "Políticas Públicas", "Territorial"];
+  var primeira = true;
+  function sv(tag, atr, txt) {
+    var e = document.createElementNS(NS, tag), k;
+    for (k in atr) e.setAttribute(k, atr[k]);
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+  function porId(id) { return document.getElementById(id); }
+  function vazio(cardId, sim) {
+    var c = porId(cardId);
+    [].forEach.call(c.querySelectorAll("[data-corpo]"), function (e) { e.style.display = sim ? "none" : ""; });
+    c.querySelector("[data-vazio]").style.display = sim ? "" : "none";
+  }
+  function animar(svg) { if (!primeira && window.animarGrafico) window.animarGrafico(svg); }
+
+  function evolucao(d, per) {
+    var svg = porId("evo-svg"), n = d.exec.length, max = Math.max.apply(null, d.exec.concat(d.meta)), topo = Math.max(20, Math.ceil(max / 20) * 20), i;
+    var passo = n > 1 ? 500 / (n - 1) : 0;
+    function x(k) { return 40 + k * passo; }
+    function y(v) { return (160 - v / topo * 140).toFixed(1); }
+    svg.textContent = "";
+    var grade = sv("g", { stroke: "#E4E9EB" }), rot = sv("g", { "text-anchor": "end" }), eixo = sv("g", { "text-anchor": "middle" });
+    for (i = 0; i <= 4; i++) {
+      var yy = 20 + i * 35;
+      grade.appendChild(sv("path", { d: "M40 " + yy + "H560" }));
+      rot.appendChild(sv("text", { x: 30, y: yy + 4 }, String(topo * (4 - i) / 4)));
+    }
+    d.meses.forEach(function (m, k) { eixo.appendChild(sv("text", { x: x(k), y: 185 }, m)); });
+    svg.appendChild(grade); svg.appendChild(rot); svg.appendChild(eixo);
+    svg.appendChild(sv("polyline", { points: d.meta.map(function (v, k) { return x(k) + "," + y(v); }).join(" "), fill: "none", stroke: "#D7B548", "stroke-width": 2, "stroke-dasharray": "6 4" }));
+    svg.appendChild(sv("polyline", { points: d.exec.map(function (v, k) { return x(k) + "," + y(v); }).join(" "), fill: "none", stroke: "#155344", "stroke-width": 2.5 }));
+    var pts = sv("g", { fill: "#155344" });
+    d.exec.forEach(function (v, k) { pts.appendChild(sv("circle", { cx: x(k), cy: y(v), r: 3 })); });
+    svg.appendChild(pts);
+    porId("evo-leg").textContent = per.longo + " · " + d.total + " ações executadas";
+    animar(svg);
+  }
+
+  function fontes(d, per) {
+    var tot = d.fontes.reduce(function (s, f) { return s + f[1]; }, 0), g = porId("rosca-g"), lista = porId("fontes-lista"), desloc = 0;
+    g.textContent = ""; lista.textContent = "";
+    d.fontes.forEach(function (f, i) {
+      var pct = tot ? f[1] / tot * 100 : 0, p = el("p"), s = el("span"), b = el("b", "", Math.round(pct) + "%");
+      g.appendChild(sv("circle", { cx: 60, cy: 60, r: 45, pathLength: 100, stroke: COR[i % COR.length], "stroke-dasharray": pct + " " + (100 - pct), "stroke-dashoffset": -desloc }));
+      desloc += pct;
+      var pt = el("i", "pt"); pt.style.background = COR[i % COR.length];
+      s.appendChild(pt); s.appendChild(document.createTextNode(f[0])); s.appendChild(el("small", "", f[1] + " registros"));
+      p.appendChild(s); p.appendChild(b); lista.appendChild(p);
+    });
+    porId("rosca-n").textContent = tot;
+    porId("rosca-svg").setAttribute("aria-label", tot + " registros validados por fonte");
+    porId("fontes-leg").textContent = "Origem dos registros utilizados no monitoramento · " + per.curto;
+    animar(porId("rosca-svg"));
+  }
+
+  function dimensoes(d, per) {
+    var pts = d.dimensoes.map(function (v, k) {
+      var a = (-90 + 60 * k) * Math.PI / 180, r = Math.min(Math.max(v, 0), 100) / 100 * 70;
+      return (100 + r * Math.cos(a)).toFixed(1) + "," + (100 + r * Math.sin(a)).toFixed(1);
+    }).join(" ");
+    porId("radar-poly").setAttribute("points", pts);
+    var lista = porId("dim-lista"); lista.textContent = "";
+    DIMS.forEach(function (nome, k) { var p = el("p", "", nome + " "); p.appendChild(el("b", "", d.dimensoes[k] + "/100")); lista.appendChild(p); });
+    porId("dim-leg").textContent = "Índice sintético de 0 a 100 · " + per.curto;
+    animar(porId("radar-poly").ownerSVGElement);
+  }
+
+  function desenhar() {
+    var per = window.PERIODO_VG.atual(), d = window.SISTID_DADOS.agregar(per), sem = !d;
+    ["card-evolucao", "card-fontes", "card-dimensoes"].forEach(function (c) { vazio(c, sem); });
+    if (sem) {
+      porId("evo-leg").textContent = per.longo; porId("fontes-leg").textContent = per.curto; porId("dim-leg").textContent = per.curto;
+      return;
+    }
+    evolucao(d, per); fontes(d, per); dimensoes(d, per);
+  }
+  desenhar();
+  primeira = false;
+  window.PERIODO_VG.aoMudar(desenhar);
+})();
+  </script>
   <script>
 // Cards "Territórios acompanhados" e "Comunidades": contados a partir de territorios.js
 // (ao incluir um território lá, os números se atualizam sozinhos).
@@ -328,8 +445,17 @@
 // Comunidade escolhida: a barra dessa comunidade.
 // Territórios e comunidades vêm de territorios.js: para incluir outro território, adicione uma chave lá.
 (function () {
-  var DADOS = {};
-  Object.keys(window.TERRITORIOS).forEach(function (t) { DADOS[t] = window.TERRITORIOS[t].comunidades; });
+  var DADOS = {}, semDados = false;
+  // Ações por comunidade no período escolhido (soma dos semestres que têm dados)
+  function carregar() {
+    var agg = window.SISTID_DADOS.agregar(window.PERIODO_VG.atual());
+    semDados = !agg; DADOS = {};
+    Object.keys(window.TERRITORIOS).forEach(function (t) {
+      DADOS[t] = {};
+      Object.keys(window.TERRITORIOS[t].comunidades).forEach(function (c) { DADOS[t][c] = agg ? agg.comunidade(c) : 0; });
+    });
+  }
+  carregar();
 
   var selT = document.getElementById("f-territorio");
   var selC = document.getElementById("f-comunidade");
@@ -386,34 +512,40 @@
   }
 
   function atualizar() {
-    var t = selT.value, c = selC.value;
+    var t = selT.value, c = selC.value, per = window.PERIODO_VG.atual().curto;
+    if (semDados) {
+      tit.textContent = !t && !c ? "Comparação entre territórios" : "Comparação entre comunidades";
+      box.textContent = ""; box.appendChild(el("p", "leg", "Sem dados registrados neste período."));
+      leg.textContent = "Ações executadas · " + per; total.textContent = "";
+      return;
+    }
     if (!t && !c) {
       // Nenhum filtro: só os territórios (sem as comunidades)
       tit.textContent = "Comparação entre territórios";
       desenhar(Object.keys(DADOS).map(function (ter) {
         return { nome: ter, valor: soma(DADOS[ter]) };
-      }), "Ações executadas no semestre · territórios");
+      }), "Ações executadas · " + per + " · territórios");
     } else if (!c) {
       // Só território: uma barra por comunidade desse território
       tit.textContent = "Comparação entre comunidades";
       desenhar(Object.keys(DADOS[t]).map(function (k) {
         return { nome: k, valor: DADOS[t][k] };
-      }), "Ações executadas no semestre · " + t);
+      }), "Ações executadas · " + per + " · " + t);
     } else {
       // Comunidade escolhida: a barra dessa comunidade
       tit.textContent = "Comparação entre comunidades";
       desenhar([{ nome: c, valor: DADOS[territorioDe(c)][c] }],
-               "Ações executadas no semestre · " + c);
+               "Ações executadas · " + per + " · " + c);
     }
   }
 
   selT.addEventListener("change", function () { preencherComunidades(); atualizar(); });
   selC.addEventListener("change", atualizar);
+  window.PERIODO_VG.aoMudar(function () { carregar(); atualizar(); });
 
   preencherComunidades();
   atualizar();
 })();
   </script>
-  <script src="core.js"></script>
 </body>
 </html>

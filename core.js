@@ -1,10 +1,154 @@
-// SISTID · Módulo 5 — código comum a todas as telas (junção de anim.js, sino.js e sync.js + exportar).
+// SISTID · Módulo 5 — código comum a todas as telas (junção de anim.js, sino.js e sync.js + exportar + perfis).
+//  0. perfis   : perfil de acesso (Gestor do Programa, Liderança Indígena) e troca pela bolinha do canto
+//  0b. período : filtro de período por semestre (2026.1, 2026.2, ...), compartilhado pelas telas
 //  1. exportar : botão "Exportar resumo" (PDF)
 //  2. anim     : animação dos gráficos
 //  3. sino     : notificações na barra superior
 //  4. sync     : data da última sincronização no rodapé
-// Carrega no fim da página (ou antes do script da tela, em Indicadores); o que mexe no HTML espera a página ficar pronta.
+// Carrega no fim da página (ou antes do script da tela, em Indicadores e na Visão geral, que precisam do perfil
+// para montar os links); o que mexe no HTML espera a página ficar pronta.
 function pronto(fn) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn(); }
+
+// ===== Perfis de acesso =====
+// O perfil escolhido na bolinha do canto superior direito fica gravado no navegador (chave sistid-perfil).
+//  - Gestor do Programa: todas as telas.
+//  - Liderança Indígena: só a Visão geral. As outras telas somem do menu, os links "Ver" somem da Visão geral e das
+//    notificações, e abrir uma tela bloqueada pelo endereço leva de volta à Visão geral.
+// Para liberar ou bloquear telas de um perfil, mude o campo "telas" (null = todas) na lista abaixo.
+// Nas telas: SISTID_PERFIS.pode("indicadores.html") diz se o perfil atual pode abrir aquela tela.
+(function () {
+  var CH = "sistid-perfil", INICIAL = "gestor", TELAS = ["visao-geral.html", "indicadores.html", "relatorios.html"];
+  var LISTA = [
+    { id: "gestor", nome: "Gestor do Programa", sigla: "GE", usuario: "gestor.sistid", telas: null },
+    { id: "lideranca", nome: "Liderança Indígena", sigla: "LI", usuario: "lideranca.sistid", telas: ["visao-geral.html"] }
+  ];
+  function achar(id) { return LISTA.filter(function (p) { return p.id === id; })[0]; }
+  function atual() { var id = null; try { id = localStorage.getItem(CH); } catch (e) {} return achar(id) || achar(INICIAL); }
+  function nomeTela(url) { return String(url || "").split("#")[0].split("?")[0].split("/").pop(); }
+  function pode(tela) { var p = atual(); return !p.telas || p.telas.indexOf(nomeTela(tela)) >= 0; }
+  // Grava o novo perfil e recarrega a tela (se ela for bloqueada para o novo perfil, a trava abaixo leva à Visão geral)
+  function trocar(id) {
+    if (!achar(id) || atual().id === id) return;
+    try { localStorage.setItem(CH, id); } catch (e) { return; }
+    location.reload();
+  }
+  window.SISTID_PERFIS = { lista: LISTA, atual: atual, pode: pode, trocar: trocar, chave: CH };
+
+  // Trava: tela bloqueada para o perfil atual (endereço digitado, favorito, botão voltar) volta para a Visão geral
+  var aqui = nomeTela(location.pathname);
+  if (aqui && !/\.html$/.test(aqui)) aqui += ".html";
+  if (TELAS.indexOf(aqui) >= 0 && !pode(aqui)) {
+    document.documentElement.style.display = "none";
+    location.replace("visao-geral.html");
+    return;
+  }
+  // Outra aba ou janela trocou o perfil: esta tela se refaz para o perfil novo
+  window.addEventListener("storage", function (e) { if (e.key === CH && TELAS.indexOf(aqui) >= 0) location.reload(); });
+
+  // ---- bolinha de perfil na barra superior: clicar abre a lista de perfis ----
+  pronto(function () {
+    var av = document.querySelector(".topo .avatar");
+    if (!av || !av.parentNode) return;
+    function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+    var cur = atual();
+    var wrap = el("div", "perfil-troca"), btn = el("button", "avatar avatar-btn", cur.sigla), pop = el("div", "perfil-pop");
+    btn.type = "button"; btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-label", "Perfil: " + cur.nome + ". Trocar perfil");
+    pop.id = "perfil-pop"; pop.hidden = true; pop.setAttribute("role", "menu"); pop.setAttribute("aria-label", "Trocar perfil");
+    pop.setAttribute("data-sem-print", ""); btn.setAttribute("aria-controls", pop.id);
+    var cab = el("div", "perfil-cab");
+    cab.appendChild(el("b", "", "Trocar perfil"));
+    cab.appendChild(el("small", "", "Perfil atual: " + cur.nome));
+    pop.appendChild(cab);
+    LISTA.forEach(function (p) {
+      var op = el("button", "perfil-op"), ok = p.id === cur.id;
+      op.type = "button"; op.setAttribute("role", "menuitemradio"); op.setAttribute("aria-checked", ok ? "true" : "false");
+      op.appendChild(el("span", "perfil-sg", p.sigla));
+      op.appendChild(el("span", "perfil-nm", p.nome));
+      if (ok) {
+        var chk = el("span", "perfil-ok");
+        chk.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        op.appendChild(chk);
+      }
+      op.addEventListener("click", function () { if (ok) abrir(false); else trocar(p.id); });
+      pop.appendChild(op);
+    });
+    wrap.appendChild(btn); wrap.appendChild(pop);
+    av.parentNode.replaceChild(wrap, av);
+
+    function opcoes() { return [].slice.call(pop.querySelectorAll(".perfil-op")); }
+    function abrir(sim) {
+      pop.hidden = !sim; btn.setAttribute("aria-expanded", sim ? "true" : "false");
+      if (sim) { var o = pop.querySelector('[aria-checked="true"]') || opcoes()[0]; if (o) o.focus(); }
+    }
+    btn.addEventListener("click", function (e) { e.stopPropagation(); abrir(pop.hidden); });
+    pop.addEventListener("click", function (e) { e.stopPropagation(); });
+    document.addEventListener("click", function () { if (!pop.hidden) abrir(false); });
+    window.addEventListener("blur", function () { if (!pop.hidden) abrir(false); }); // clique em outra moldura (menu lateral)
+    document.addEventListener("keydown", function (e) {
+      if (pop.hidden) return;
+      if (e.key === "Escape") { abrir(false); btn.focus(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var os = opcoes(), i = os.indexOf(document.activeElement);
+        i = e.key === "ArrowDown" ? (i + 1) % os.length : (i - 1 + os.length) % os.length;
+        os[i].focus();
+      }
+    });
+  });
+})();
+
+// ===== Período (filtro por semestre) =====
+// Os períodos são semestres: AAAA.1 (janeiro a junho) e AAAA.2 (julho a dezembro). O filtro oferece, para cada ano
+// desde 2026 até o ano atual, "AAAA.1 e AAAA.2" (o ano todo), "AAAA.1" e "AAAA.2". Quando a data avança para um
+// ano novo, as opções desse ano aparecem sozinhas e passam a ser o padrão (ambos os semestres do ano atual).
+// Uma meta pertence ao período em que foi criada (as pactuadas, que já vêm no sistema, são de 01/01/2026).
+// Metas cumpridas continuam aparecendo nas listas de qualquer período; só os números da Visão geral seguem o período.
+// Nas telas: var P = SISTID_PERIODO.montar(selectDoFiltro); P.atual() devolve o período escolhido
+// ({ valor, rotulo, ano, sems, ini, fim, longo, curto, tudo }); SISTID_PERIODO.contem(P.atual(), data) diz se a data cai nele.
+(function () {
+  var ANO0 = 2026;
+  function anoAtual() { return Math.max(ANO0, new Date().getFullYear()); }
+  function opc(ano, sem) {
+    var o = { ano: ano, tudo: !sem };
+    if (sem === 1) { o.sems = [ano + ".1"]; o.ini = ano + "-01-01"; o.fim = ano + "-06-30"; o.rotulo = ano + ".1 (jan a jun)"; o.longo = "Janeiro a junho de " + ano; o.curto = "Jan – jun " + ano; }
+    else if (sem === 2) { o.sems = [ano + ".2"]; o.ini = ano + "-07-01"; o.fim = ano + "-12-31"; o.rotulo = ano + ".2 (jul a dez)"; o.longo = "Julho a dezembro de " + ano; o.curto = "Jul – dez " + ano; }
+    else { o.sems = [ano + ".1", ano + ".2"]; o.ini = ano + "-01-01"; o.fim = ano + "-12-31"; o.rotulo = ano + ".1 e " + ano + ".2"; o.longo = "Janeiro a dezembro de " + ano; o.curto = "Jan – dez " + ano; }
+    o.valor = sem ? ano + "." + sem : String(ano);
+    return o;
+  }
+  function opcoes() { var l = [], a; for (a = anoAtual(); a >= ANO0; a--) l.push(opc(a, 0), opc(a, 1), opc(a, 2)); return l; }
+  function padrao() { return opc(anoAtual(), 0); }
+  // "2026" / "2026.1" / "2026.2" -> período (serve também para anos fora da lista, como os de relatórios antigos)
+  function achar(valor) {
+    var m = /^(\d{4})(?:\.([12]))?$/.exec(String(valor || ""));
+    return m ? opc(+m[1], m[2] ? +m[2] : 0) : padrao();
+  }
+  function paraIso(d) {
+    var s = String(d || ""), m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s);
+    if (m) return m[3] + "-" + m[2] + "-" + m[1];
+    m = /^(\d{4}-\d{2}-\d{2})/.exec(s);
+    return m ? m[1] : "";
+  }
+  // Data sem valor (meta sem prazo) não tem como ser enquadrada: aparece em qualquer período
+  function contem(per, data) { var iso = paraIso(data); return !iso || (iso >= per.ini && iso <= per.fim); }
+  // Valor da opção "ano todo" que contém a data, ou "" se esse ano ainda não está na lista
+  function valorPara(data) {
+    var iso = paraIso(data), v = iso && iso.slice(0, 4);
+    return v && opcoes().some(function (o) { return o.valor === v; }) ? v : "";
+  }
+  function montar(sel) {
+    sel.innerHTML = "";
+    opcoes().forEach(function (o) { sel.appendChild(new Option(o.rotulo, o.valor)); });
+    sel.value = padrao().valor;
+    return {
+      atual: function () { return achar(sel.value); },
+      definir: function (v) { sel.value = v; sel.dispatchEvent(new Event("change")); },
+      emPadrao: function () { return sel.value === padrao().valor; }
+    };
+  }
+  window.SISTID_PERIODO = { opcoes: opcoes, padrao: padrao, achar: achar, contem: contem, valorPara: valorPara, paraIso: paraIso, montar: montar };
+})();
 
 // ===== Exportar resumo em PDF =====
 // Qualquer botão com data-exportar="resumo-visao-geral" gera um PDF A4 da tela (cabeçalho com logo,
@@ -36,7 +180,7 @@ function pronto(fn) { if (document.readyState === "loading") document.addEventLi
   // Tudo acontece na mesma tarefa, então o navegador não chega a desenhar esse estado na tela.
   function medir(raiz, geradoEm) {
     var cab = raiz.querySelector(".so-print"), ocultos = [].slice.call(raiz.querySelectorAll("[data-sem-print]")), antes = [];
-    [].forEach.call(raiz.querySelectorAll("[data-gerado]"), function (e) { e.textContent = "Gerado em " + geradoEm; });
+    [].forEach.call(raiz.querySelectorAll("[data-gerado]"), function (e) { e.textContent = (window.SISTID_RESUMO_PERIODO ? window.SISTID_RESUMO_PERIODO + " · " : "") + "Gerado em " + geradoEm; });
     if (cab) cab.classList.add("on");
     ocultos.forEach(function (e) { antes.push(e.style.display); e.style.display = "none"; });
     var r0 = raiz.getBoundingClientRect(), blocos = [];
@@ -315,9 +459,11 @@ pronto(function () {
     pop.appendChild(cab);
     if (!n) { pop.appendChild(el("p", "sino-vazio", "Nenhuma notificação por enquanto.")); return; }
     var ul = el("ul", "sino-lista");
+    // Perfil sem acesso a Indicadores e metas (Liderança Indígena) vê a notificação, mas sem o link
+    var comLink = !window.SISTID_PERFIS || window.SISTID_PERFIS.pode("indicadores.html");
     hist.forEach(function (o) {
-      var li = el("li", o.lida ? "lida" : "nova"), a = el("a"), t = el("b", "", o.titulo);
-      a.href = "indicadores.html#" + encodeURIComponent(o.id);
+      var li = el("li", o.lida ? "lida" : "nova"), a = el(comLink ? "a" : "div", "sino-item"), t = el("b", "", o.titulo);
+      if (comLink) a.href = "indicadores.html#" + encodeURIComponent(o.id);
       if (!o.lida) t.appendChild(el("span", "sino-tag", "Nova"));
       a.appendChild(t);
       a.appendChild(el("span", "sino-det", o.res + " de " + o.meta + " (" + o.alc + "%)" + (o.cat ? " · " + o.cat : "")));

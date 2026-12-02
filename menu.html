@@ -34,6 +34,7 @@
     </nav>
   </aside>
 
+  <script src="core.js"></script>
   <script>
     var links = document.querySelectorAll(".menu nav a.sub");
     function marcar(pagina) {
@@ -44,7 +45,25 @@
       });
     }
     // Marca o item da tela atual: menu.html?ativo=indicadores.html (ou coloque aria-current="page" no item, pelo seu roteador).
-    marcar(new URLSearchParams(location.search).get("ativo"));
+    // Se o perfil não tem acesso àquela tela (Liderança Indígena), marca a Visão geral.
+    var ativa = new URLSearchParams(location.search).get("ativo");
+    marcar(window.SISTID_PERFIS.pode(ativa) ? ativa : "visao-geral.html");
+    // Perfil: mostra o nome do perfil escolhido e esconde as telas que ele não pode abrir.
+    // Troca de perfil em outra moldura/aba chega aqui pelo evento "storage".
+    function aplicarPerfil() {
+      var P = window.SISTID_PERFIS, p = P.atual();
+      document.querySelector(".bolinha").textContent = p.sigla;
+      document.querySelector(".perfil-txt b").textContent = p.nome;
+      document.querySelector(".perfil-txt small").textContent = p.usuario;
+      document.querySelectorAll(".menu nav a[href]").forEach(function (a) {
+        var h = a.getAttribute("href");
+        if (h !== "#") a.hidden = !P.pode(h);
+      });
+      var marcado = document.querySelector(".menu nav a.sub.ativo");
+      if (marcado && marcado.hidden) marcar("visao-geral.html");
+    }
+    aplicarPerfil();
+    window.addEventListener("storage", function (e) { if (e.key === window.SISTID_PERFIS.chave) aplicarPerfil(); });
     // Dentro de uma moldura (index.html), os links abrem na área da tela (iframe name="conteudo") e o item clicado fica marcado.
     document.querySelectorAll(".menu nav a[href]").forEach(function (a) {
       var href = a.getAttribute("href");

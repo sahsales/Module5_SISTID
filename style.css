@@ -342,17 +342,17 @@ tr.nova-linha td { animation: destaque 2.4s ease-out; }
 .sino-cab small { color: var(--cinza); font-size: 12px; }
 .sino-lista { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
 .sino-lista li + li { border-top: 1px solid var(--borda); }
-.sino-lista a { display: block; padding: 14px 18px; color: inherit; text-decoration: none; border-left: 3px solid var(--vermelho); }
-.sino-lista a:hover, .sino-lista a:focus-visible { background: #F8FAFB; outline: 0; }
-.sino-lista a b { display: block; font-size: 13px; font-weight: 600; }
+.sino-lista .sino-item { display: block; padding: 14px 18px; color: inherit; text-decoration: none; border-left: 3px solid var(--vermelho); }
+.sino-lista a.sino-item:hover, .sino-lista a.sino-item:focus-visible { background: #F8FAFB; outline: 0; }
+.sino-lista .sino-item b { display: block; font-size: 13px; font-weight: 600; }
 .sino-det { display: block; color: var(--cinza); font-size: 12px; margin-top: 2px; }
 .sino-data { display: block; color: var(--cinza); font-size: 11px; margin-top: 8px; }
 .sino-lista .sino-data b { display: inline; color: var(--vermelho); font-weight: 600; font-size: 11px; }
 .sino-vazio { margin: 0; padding: 22px 18px; color: var(--cinza); font-size: 13px; }
 .sino-tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 99px; background: #F8E6E3; color: var(--vermelho); font-size: 10px; font-weight: 600; vertical-align: 1px; }
 /* notificações já lidas ficam esmaecidas */
-.sino-lista li.lida a { opacity: .62; border-left-color: #CBD3D5; }
-.sino-lista li.lida a:hover, .sino-lista li.lida a:focus-visible { opacity: .85; }
+.sino-lista li.lida .sino-item { opacity: .62; border-left-color: #CBD3D5; }
+.sino-lista li.lida a.sino-item:hover, .sino-lista li.lida a.sino-item:focus-visible { opacity: .85; }
 .sino-lista li.lida .sino-data b { color: var(--cinza); }
 
 /* ===== Menu lateral (antes em menu.css; usado só por menu.html) ===== */
@@ -375,6 +375,7 @@ tr.nova-linha td { animation: destaque 2.4s ease-out; }
 }
 .menu nav a { display: block; padding: 10px 12px; border-radius: 6px; color: #e6eeec; }
 .menu nav a:hover { background: rgba(255,255,255,.08); }
+.menu nav a[hidden] { display: none; }
 .menu nav a.ativo, .menu nav a[aria-current="page"] { background: var(--verde); font-weight: 600; color: #fff; }
 .menu nav .sub { padding-left: 30px; font-size: 13px; }
 .menu nav .sub.ativo::before, .menu nav .sub[aria-current="page"]::before { content: "• "; color: var(--ouro); }
@@ -421,3 +422,20 @@ dialog.janela-inat { width: min(1120px, calc(100% - 32px)); }
 .loc-det ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; }
 .loc-det li { padding: 3px 10px; border-radius: 99px; background: #E8F2ED; color: var(--verde); font-size: 12px; font-weight: 500; }
 .loc-todos small { color: var(--cinza); }
+
+/* ---- Troca de perfil (bolinha do canto superior direito) ---- */
+.perfil-troca { position: relative; display: inline-flex; }
+.avatar-btn { border: 0; padding: 0; color: var(--texto); font-family: inherit; cursor: pointer; transition: box-shadow .15s; }
+.avatar-btn:hover, .avatar-btn[aria-expanded=true] { box-shadow: 0 0 0 3px rgba(215,181,72,.35); }
+.perfil-pop { position: absolute; right: 0; top: calc(100% + 12px); z-index: 50; width: 270px; max-width: calc(100vw - 32px); background: #fff; border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.16); overflow: hidden; }
+.perfil-pop[hidden] { display: none; }
+.perfil-cab { padding: 14px 16px 10px; border-bottom: 1px solid var(--borda); }
+.perfil-cab b { display: block; font-size: 15px; font-weight: 600; }
+.perfil-cab small { color: var(--cinza); font-size: 12px; }
+.perfil-op { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: 0; background: none; font: inherit; color: var(--texto); text-align: left; cursor: pointer; }
+.perfil-op + .perfil-op { border-top: 1px solid var(--borda); }
+.perfil-op:hover, .perfil-op:focus-visible { background: #F8FAFB; outline: 0; }
+.perfil-op[aria-checked=true] { font-weight: 600; }
+.perfil-sg { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ouro); font-size: 11px; font-weight: 700; }
+.perfil-nm { flex: 1; min-width: 0; }
+.perfil-ok { flex: none; display: grid; color: var(--verde); }

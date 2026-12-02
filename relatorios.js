@@ -40,6 +40,8 @@
     { id: "investimento", cat: "pol", ord: 1, nome: "Investimento anual", meta: "R$ 2,4 milhões", res: "R$ 1,08 milhão", alc: "45%", st: "atencao", up: "26/06/2026", prio: "Regularizar a execução dos repasses no próximo trimestre.", foco: "regularizar a execução dos repasses" },
     { id: "beneficiarios", cat: "pol", ord: 2, nome: "Beneficiários", meta: "1.000 pessoas", res: "1.150 pessoas", alc: "115%", st: "dia", up: "30/06/2026", prio: "Manter a ampliação do cadastro em benefícios sociais." }
   ];
+  // Cada indicador pertence ao período em que a meta foi criada (as pactuadas são de 01/01/2026)
+  IND_BASE.forEach(function (b) { b.criada = "2026-01-01"; });
   // IND = indicadores da base + os que a tela "Indicadores e metas" publicou (inclusive os criados pelo usuário).
   var CH_INDS = "sistid-indicadores-relatorio", LOCAIS = window.LOCAIS_PACTUADAS || {};
   var ORD_ST = { atrasado: 20, atencao: 30, dia: 40 };
@@ -65,14 +67,17 @@
       i.id = x.id; i.cat = x.cat; i.nome = x.nome; i.meta = x.meta; i.res = x.res; i.alc = x.alc; i.st = x.st; i.up = x.up || i.up || "";
       i.com = Array.isArray(x.com) && x.com.length ? x.com : null;       // null = todos os territórios e comunidades
       i.nova = !!x.nova;
+      i.criada = x.criada || i.criada || "";
       return i;
     });
   }
   var IND = montarInds();
 
   // O indicador aparece se estiver aplicado ao território/comunidade escolhidos nos filtros
+  var SP = window.SISTID_PERIODO, PER_SEL = SP.montar(document.getElementById("f-per"));
   function noRecorte(i) {
     var ft = document.getElementById("f-terr"), fc = document.getElementById("f-com"), t = ft && ft.value, c = fc && fc.value;
+    if (!SP.contem(PER_SEL.atual(), i.criada)) return false;   // o indicador só aparece no período em que a meta foi criada (cumpridas também)
     if (!t || !TERR[t] || !i.com) return true;
     if (c && c !== "todas") return i.com.indexOf(c) > -1;
     return i.com.some(function (x) { return Object.prototype.hasOwnProperty.call(TERR[t].comunidades, x); });
@@ -96,6 +101,10 @@
     var de = terr.indexOf("TI ") === 0 ? "da " + terr : "do território " + terr;
     var em = terr.indexOf("TI ") === 0 ? "na " + terr : "no território " + terr;
     var cat = catPorId(cfg.cat);
+    var per = SP.achar(cfg.per || "2026.1"), dados = window.SISTID_DADOS.agregar(per);   // relatórios antigos não guardavam o período: eram do 1º semestre
+    var acoes = function (c) { return dados ? dados.comunidade(c) : 0; };
+    var totalAcoes = nomes.reduce(function (s, c) { return s + acoes(c); }, 0);
+    var perTxt = per.longo.charAt(0).toLowerCase() + per.longo.slice(1);
     var sel = IND.filter(function (i) { return i.cat === cat.id && cfg.ids.indexOf(i.id) > -1; });
     var n = sel.length, c = { dia: 0, atencao: 0, atrasado: 0 };
     sel.forEach(function (i) { c[i.st]++; });
@@ -113,13 +122,13 @@
       pr.push(i.id === "areas" && ids.indexOf("agua") > -1 ? "Recuperar os 15 hectares previstos e manter a análise dos 12 pontos de água." : i.prio);
     });
     return {
-      cat: cat, sel: sel, n: n, c: c, num: cfg.num || proxNum(), emit: cfg.emit || hoje(), pr: pr, p2: p2, todas: todas, com: cfg.com,
+      per: per, cat: cat, sel: sel, n: n, c: c, num: cfg.num || proxNum(), emit: cfg.emit || hoje(), pr: pr, p2: p2, todas: todas, com: cfg.com,
       terr: terr,
-      sub: terr + " · " + (todas ? "Todas as comunidades" : cfg.com),
+      sub: terr + " · " + (todas ? "Todas as comunidades" : cfg.com) + " · " + per.curto,
       comLinha: (todas ? lista(nomes) : cfg.com) + ".",
       p1: todas
-        ? "O monitoramento " + de + " abrangeu " + milhar(T.pop) + " pessoas em " + (NUM[nCom] || nCom) + " comunidades. No semestre, foram executadas " + soma(COM) + " ações, com " + Math.round(dem[0] / dem[1] * 100) + "% das demandas atendidas (" + dem[0] + " de " + dem[1] + "). " + cat.frase
-        : "O monitoramento da comunidade " + cfg.com + ", " + em + ", registrou " + COM[cfg.com] + " ações executadas no semestre."
+        ? "O monitoramento " + de + " abrangeu " + milhar(T.pop) + " pessoas em " + (NUM[nCom] || nCom) + " comunidades. No período de " + perTxt + ", foram executadas " + totalAcoes + " ações, com " + Math.round(dem[0] / dem[1] * 100) + "% das demandas atendidas (" + dem[0] + " de " + dem[1] + "). " + cat.frase
+        : "O monitoramento da comunidade " + cfg.com + ", " + em + ", registrou " + acoes(cfg.com) + " ações executadas no período de " + perTxt + "."
     };
   }
 
@@ -135,7 +144,7 @@
     }
     var B = [];
     B.push({ t: "topo", h: '<div class="r-top"><img src="' + LOGO + '" alt=""><div><b>SISTID</b><span>Sistema de Inteligência Socioterritorial das Terras Indígenas Desintrusadas</span></div><em>MONITORAMENTO E AVALIAÇÃO</em></div>' +
-      '<p class="r-et">RELATÓRIO SEMESTRAL · 2026</p><h1>Monitoramento e avaliação territorial.</h1><p class="r-sub">' + esc(m.sub) + "</p>" +
+      '<p class="r-et">RELATÓRIO ' + (m.per.tudo ? "ANUAL" : "SEMESTRAL") + ' · ' + m.per.ano + '</p><h1>Monitoramento e avaliação territorial.</h1><p class="r-sub">' + esc(m.sub) + "</p>" +
       '<div class="r-met"><span>Período: 01/01/2026 a 30/06/2026</span><span>Emitido em: ' + m.emit + '</span></div><p class="r-com">Comunidades: ' + esc(m.comLinha) + "</p>" +
       "<h2>1. Síntese do período</h2><p>" + m.p1 + "</p>" + (m.p2 ? "<p>" + m.p2 + "</p>" : "") + '<div class="r-ks">' + kp + "</div>" });
     var cab = '<div class="r-l r-h"><span>Indicador</span><span>Meta</span><span>Resultado</span><span>Alcance¹</span><span>Status</span></div>';
@@ -187,7 +196,7 @@
     tx(d, "Sistema de Inteligência Socioterritorial das Terras Indígenas Desintrusadas", 108, 106, 9, CZ);
     tx(d, "MONITORAMENTO E AVALIAÇÃO", 746, 100, 10, G, 1, "right");
     rc(d, 48, 134, 698, 2, G);
-    tx(d, "RELATÓRIO SEMESTRAL · 2026", 48, 172, 10, OU);
+    tx(d, "RELATÓRIO " + (m.per.tudo ? "ANUAL" : "SEMESTRAL") + " · " + m.per.ano, 48, 172, 10, OU);
     tx(d, "Monitoramento e avaliação territorial.", 48, 214, 30, G);
     tx(d, m.sub, 48, 252, 14, CZ);
     tx(d, "Período: 01/01/2026 a 30/06/2026", 48, 282, 10, TX);
@@ -260,7 +269,7 @@
 
   // ---------- CSV (separador ";" e BOM, para abrir certo no Excel em português) ----------
   function csv(m) {
-    var L = [["Relatório", "Monitoramento e avaliação territorial"], ["Território", m.terr], ["Categoria", m.cat.nome], ["Comunidades", m.comLinha.replace(/\.$/, "")], ["Período", "Janeiro a junho de 2026"], [],
+    var L = [["Relatório", "Monitoramento e avaliação territorial"], ["Território", m.terr], ["Categoria", m.cat.nome], ["Comunidades", m.comLinha.replace(/\.$/, "")], ["Período", m.per.longo], [],
       ["Indicador", "Meta", "Resultado", "Alcance", "Status", "Última atualização"]];
     m.sel.forEach(function (i) { L.push([i.nome, i.meta, i.res, i.alc, ST[i.st][0], i.up]); });
     var txt = L.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
@@ -282,6 +291,7 @@
   function lerCfg() {
     return {
       num: proxNum(), emit: hoje(),
+      per: $("#f-per").value,
       terr: $("#f-terr").value,
       com: $("#f-com").value,
       cat: $("#f-cat").value,
@@ -297,6 +307,7 @@
     var cfg = lerCfg(), m = modelo(cfg);
     var np = montarPaginas(m);
     $("#pag-info").textContent = "A4 · " + np + (np === 1 ? " página" : " páginas");
+    $("#prev-periodo").textContent = "Recorte aplicado · " + m.per.longo;
     $("#cont").textContent = m.n + (m.n === 1 ? " selecionado" : " selecionados");
     var tot = indsDaCat(m.cat.id).length;
     $("#grupo-nome").textContent = m.cat.nome;
@@ -313,7 +324,7 @@
     if (manter) document.querySelectorAll("#ck input").forEach(function (c) { if (!c.checked) desmarcados[c.id] = true; });
     $("#ck").innerHTML = lista.length ? lista.map(function (i) {
       return '<label><input type="checkbox" id="i-' + i.id + '"' + (desmarcados["i-" + i.id] ? "" : " checked") + "> " + esc(i.nome) + (i.nova ? ' <small style="color:var(--cinza)">· criado pelo usuário</small>' : "") + "</label>";
-    }).join("") : '<p class="leg" style="margin:6px 0">Nenhum indicador desta categoria está aplicado ao território ou à comunidade selecionados.</p>';
+    }).join("") : '<p class="leg" style="margin:6px 0">Nenhum indicador desta categoria está aplicado ao território, à comunidade ou ao período selecionados.</p>';
   }
   function toast(t) {
     var e = $("#toast"); e.querySelector("span").textContent = t; e.hidden = false;
@@ -338,14 +349,14 @@
   $("#cfg").addEventListener("change", function (e) {
     if (e.target.id === "f-cat") listarInds();
     if (e.target.id === "f-terr") listarComunidades();
-    if (e.target.id === "f-terr" || e.target.id === "f-com") listarInds(true);
+    if (e.target.id === "f-terr" || e.target.id === "f-com" || e.target.id === "f-per") listarInds(true);
     atualizar();
   });
   document.querySelectorAll(".gerar").forEach(function (b) {
     b.addEventListener("click", function () {
       var cfg = lerCfg();
       if (!baixar(cfg)) return;
-      HIST.unshift({ nome: "Relatório semestral · " + catPorId(cfg.cat).nome + (cfg.com === "todas" ? "" : " · " + cfg.com), sub: (TERR[cfg.terr] ? cfg.terr : TERR_PADRAO) + " · " + cfg.ids.length + (cfg.ids.length === 1 ? " indicador" : " indicadores") + " · Gestor", per: "Jan – jun 2026", data: cfg.emit, fmt: cfg.fmt, cfg: cfg });
+      HIST.unshift({ nome: (SP.achar(cfg.per).tudo ? "Relatório anual" : "Relatório semestral") + " · " + catPorId(cfg.cat).nome + (cfg.com === "todas" ? "" : " · " + cfg.com), sub: (TERR[cfg.terr] ? cfg.terr : TERR_PADRAO) + " · " + cfg.ids.length + (cfg.ids.length === 1 ? " indicador" : " indicadores") + " · Gestor", per: SP.achar(cfg.per).curto, data: cfg.emit, fmt: cfg.fmt, cfg: cfg });
       guardarHist(); hist(); atualizar();
       if (window.sincronizar) window.sincronizar();
       toast("Relatório gerado e baixado.");

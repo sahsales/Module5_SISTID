@@ -41,7 +41,7 @@
           <p class="leg">Defina o recorte e os indicadores para a exportação.</p>
           <label>Território<select id="f-terr"></select></label>
           <label>Comunidade<select id="f-com"></select></label>
-          <label>Período<select id="f-per"><option>Janeiro a junho de 2026</option></select></label>
+          <label>Período<select id="f-per"></select></label>
 
           <div class="sec-t"><b>Indicadores do relatório</b><span id="cont"></span></div>
           <label for="f-cat">Categoria<select id="f-cat"></select></label>
@@ -58,7 +58,7 @@
         </section>
 
         <section class="previa">
-          <div class="prev-cab"><div><h2>Prévia do relatório</h2><p class="leg" style="margin:0">Recorte aplicado · Janeiro a junho de 2026</p></div><span class="leg" style="margin:0"><b style="color:var(--verde);font-weight:500">● Atualizada</b> &nbsp; <span id="pag-info">A4 · 1 página</span></span></div>
+          <div class="prev-cab"><div><h2>Prévia do relatório</h2><p class="leg" id="prev-periodo" style="margin:0">Recorte aplicado</p></div><span class="leg" style="margin:0"><b style="color:var(--verde);font-weight:500">● Atualizada</b> &nbsp; <span id="pag-info">A4 · 1 página</span></span></div>
           <div class="prev-box" id="prev-box"><div class="rel" id="rel"></div></div>
           <p class="leg" id="rod-prev" style="margin:14px 0 0"></p>
         </section>
@@ -82,6 +82,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="core.js"></script>
   <script src="territorios.js"></script>
+  <script src="periodos.js"></script>
   <script src="relatorios.js"></script>
 </body>
 </html>
