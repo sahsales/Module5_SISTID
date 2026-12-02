@@ -37,8 +37,8 @@
       </div>
 
       <section class="card filtros" aria-label="Filtros">
-        <label>Território<select><option>TI Rio Verde</option></select></label>
-        <label>Comunidades<select><option>Todas as comunidades (4)</option></select></label>
+        <label>Território<select id="f-territorio"><option value="">Todos os territórios</option><option>TI Rio Verde</option></select></label>
+        <label>Comunidades<select id="f-comunidade"><option value="">Todas as comunidades</option></select></label>
         <label>Período<select><option>Janeiro a junho de 2026</option></select></label>
         <button type="button">Filtros</button>
       </section>
@@ -67,12 +67,9 @@
 
         <div class="card">
           <h2>Comparação entre comunidades</h2>
-          <p class="leg">Ações executadas no semestre · TI Rio Verde</p>
-          <div class="barra"><span>Aldeia Nova</span><div><i style="width:95%"></i></div><b>38</b></div>
-          <div class="barra"><span>Boa Esperança</span><div><i style="width:85%"></i></div><b>34</b></div>
-          <div class="barra"><span>Água Clara</span><div><i style="width:75%"></i></div><b>30</b></div>
-          <div class="barra"><span>São Miguel</span><div><i style="width:65%"></i></div><b>26</b></div>
-          <p class="leg" style="margin-top:24px">128 ações realizadas nas quatro comunidades do território.</p>
+          <p class="leg" id="comparacao-leg"></p>
+          <div id="comparacao"></div>
+          <p class="leg" id="comparacao-total" style="margin-top:24px"></p>
         </div>
 
         <div class="card">
@@ -297,6 +294,105 @@
   mostrar();
   window.addEventListener("storage", function (e) { if (e.key === CH) mostrar(); }); // outra aba mudou as metas
   window.addEventListener("pageshow", mostrar); // voltar pelo histórico do navegador
+})();
+  </script>
+
+  <script>
+// ===== Comparação entre comunidades e territórios =====
+// Sem filtro: barras dos territórios e, em seguida, das comunidades.
+// Só território: uma barra por comunidade desse território.
+// Comunidade escolhida: a barra dessa comunidade.
+// Para incluir outro território, adicione uma chave em DADOS e uma <option> no select de território.
+(function () {
+  var DADOS = {
+    "TI Rio Verde": { "Aldeia Nova": 38, "Boa Esperança": 34, "Água Clara": 30, "São Miguel": 26 }
+  };
+
+  var selT = document.getElementById("f-territorio");
+  var selC = document.getElementById("f-comunidade");
+  var box = document.getElementById("comparacao");
+  var leg = document.getElementById("comparacao-leg");
+  var total = document.getElementById("comparacao-total");
+
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  function soma(o) {
+    return Object.keys(o).reduce(function (s, k) { return s + o[k]; }, 0);
+  }
+  function territorioDe(comunidade) {
+    return Object.keys(DADOS).filter(function (t) { return comunidade in DADOS[t]; })[0];
+  }
+
+  // Reconstrói o select de comunidades conforme o território escolhido
+  function preencherComunidades() {
+    var t = selT.value, atual = selC.value;
+    selC.innerHTML = "";
+    selC.appendChild(new Option("Todas as comunidades", ""));
+    (t ? [t] : Object.keys(DADOS)).forEach(function (ter) {
+      Object.keys(DADOS[ter]).forEach(function (c) { selC.appendChild(new Option(c, c)); });
+    });
+    // mantém a comunidade escolhida, se ela ainda estiver na lista
+    selC.value = Array.prototype.some.call(selC.options, function (o) { return o.value === atual; }) ? atual : "";
+  }
+
+  // Desenha as barras. itens = [{ nome, valor }]
+  // totalValor (opcional): valor do rodapé. Se não for passado, soma os itens.
+  function desenhar(itens, titulo, totalValor) {
+    var max = Math.max.apply(null, itens.map(function (i) { return i.valor; }).concat([1]));
+    box.textContent = "";
+    itens.forEach(function (it) {
+      var linha = el("div", "barra"), trilho = el("div"), barra = el("i");
+      barra.style.width = (it.valor / max * 100) + "%";
+      trilho.appendChild(barra);
+      linha.appendChild(el("span", "", it.nome));
+      linha.appendChild(trilho);
+      linha.appendChild(el("b", "", String(it.valor)));
+      box.appendChild(linha);
+    });
+    leg.textContent = titulo;
+    if (totalValor === undefined) {
+      totalValor = itens.reduce(function (s, i) { return s + i.valor; }, 0);
+    }
+    total.textContent = totalValor + " ações realizadas";
+  }
+
+  function atualizar() {
+    var t = selT.value, c = selC.value;
+    if (!t && !c) {
+      // Nenhum filtro: primeiro os territórios, depois todas as comunidades
+      var territorios = Object.keys(DADOS).map(function (ter) {
+        return { nome: ter, valor: soma(DADOS[ter]) };
+      });
+      var comunidades = [];
+      Object.keys(DADOS).forEach(function (ter) {
+        Object.keys(DADOS[ter]).forEach(function (k) {
+          comunidades.push({ nome: k, valor: DADOS[ter][k] });
+        });
+      });
+      var totalGeral = territorios.reduce(function (s, i) { return s + i.valor; }, 0);
+      desenhar(territorios.concat(comunidades),
+               "Ações executadas no semestre · territórios e comunidades", totalGeral);
+    } else if (!c) {
+      // Só território: uma barra por comunidade desse território
+      desenhar(Object.keys(DADOS[t]).map(function (k) {
+        return { nome: k, valor: DADOS[t][k] };
+      }), "Ações executadas no semestre · " + t);
+    } else {
+      // Comunidade escolhida: a barra dessa comunidade
+      desenhar([{ nome: c, valor: DADOS[territorioDe(c)][c] }],
+               "Ações executadas no semestre · " + c);
+    }
+  }
+
+  selT.addEventListener("change", function () { preencherComunidades(); atualizar(); });
+  selC.addEventListener("change", atualizar);
+
+  preencherComunidades();
+  atualizar();
 })();
   </script>
   <script src="core.js"></script>
