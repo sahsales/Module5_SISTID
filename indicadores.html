@@ -31,7 +31,10 @@
           <h1>Indicadores e metas.</h1>
           <p>Monitore metas pactuadas, acompanhe resultados e identifique prioridades de atuação.</p>
         </div>
-        <button class="botao" type="button" id="btn-add-meta">+ Adicionar meta</button>
+        <div class="cabeca-acoes">
+          <button class="botao sec" type="button" id="btn-metas-cumpridas">Exibir metas cumpridas</button>
+          <button class="botao" type="button" id="btn-add-meta">+ Adicionar meta</button>
+        </div>
       </div>
 
       <div class="abas" role="tablist">
@@ -50,25 +53,23 @@
       </section>
 
       <section class="kpis4">
-        <div class="card faixa-neutro"><div><small>Indicadores monitorados</small><strong id="k-total"></strong></div><i class="ico">≡</i><span id="k-cat"></span></div>
-        <div class="card faixa-ok"><div><small>Metas em dia</small><strong id="k-dia"></strong></div><i class="ico ok">✓</i><span id="k-dia-p"></span></div>
-        <div class="card faixa-atencao"><div><small>Metas em atenção</small><strong id="k-atencao"></strong></div><i class="ico at">◷</i><span id="k-atencao-p"></span></div>
+        <div class="card faixa-neutro"><div><small>Metas ativas</small><strong id="k-total"></strong></div><i class="ico">≡</i><span id="k-cat"></span></div>
+        <div class="card faixa-ok"><div><small>Metas em andamento</small><strong id="k-andamento"></strong></div><i class="ico ok">◷</i><span id="k-andamento-p"></span></div>
         <div class="card faixa-atrasado"><div><small>Metas atrasadas</small><strong id="k-atrasado"></strong></div><i class="ico ra">!</i><span id="k-atrasado-p"></span></div>
+        <div class="card faixa-atencao"><div><small>Prazo mais próximo</small><strong id="k-prazo" style="font-size:20px"></strong></div><i class="ico at">📅</i><span id="k-prazo-p"></span></div>
       </section>
 
       <section class="card tabela-card">
         <div class="ferramentas">
           <input type="search" placeholder="Buscar indicador..." aria-label="Buscar indicador" id="busca">
           <div class="chips" id="chips-status" role="group" aria-label="Filtrar por status">Status:
-            <button type="button" class="badge baixa" data-status="baixa" aria-pressed="false">● Em dia</button>
-            <button type="button" class="badge media" data-status="media" aria-pressed="false">● Em atenção</button>
-            <button type="button" class="badge alta" data-status="alta" aria-pressed="false">● Atrasado</button>
-            <button type="button" class="badge neutra" data-status="neutra" aria-pressed="false">● Não iniciada</button>
+            <button type="button" class="badge media" data-status="media" aria-pressed="false">● Em andamento</button>
+            <button type="button" class="badge alta" data-status="alta" aria-pressed="false">● Atrasada</button>
           </div>
         </div>
         <div class="rolagem">
           <table>
-            <thead><tr><th>Indicador</th><th>Meta</th><th>Resultado</th><th>Progresso</th><th>Status</th><th>Última atualização</th><th></th></tr></thead>
+            <thead><tr><th>Indicador</th><th>Meta</th><th>Resultado</th><th>Progresso</th><th>Status</th><th>Data limite</th><th>Última atualização</th><th></th></tr></thead>
             <tbody id="linhas"></tbody>
           </table>
         </div>
@@ -84,7 +85,7 @@
             <div class="mini">
               <div><small id="p-metarot">Meta semestral</small><strong id="p-meta"></strong></div>
               <div><small>Resultado atual</small><strong id="p-res"></strong></div>
-              <div><small>Alcance da meta</small><strong id="p-alc"></strong></div>
+              <div><small>Data limite</small><strong id="p-prazo" style="font-size:20px"></strong></div>
             </div>
             <span class="badge" id="p-status" style="margin:0"></span>
           </div>
@@ -137,7 +138,7 @@
       </section>
       <section class="jan-sec jan-duo">
         <div><h3>Responsável pela execução da meta</h3><p id="m-resp"></p></div>
-        <div><h3 id="m-prazo-t">Prazo</h3><p id="m-prazo"></p></div>
+        <div><h3 id="m-prazo-t">Data limite</h3><p id="m-prazo"></p></div>
       </section>
       <section class="jan-sec"><h3>Observações</h3><p class="jan-obs" id="m-obs"></p></section>
       <div class="jan-rod jan-rod-del" id="m-rod">
@@ -168,6 +169,31 @@
     </div>
   </dialog>
 
+  <dialog class="janela janela-inat" id="modal-cumpridas" aria-labelledby="cump-titulo">
+    <div class="jan-int">
+      <div class="jan-cab">
+        <div><div class="modulo-etq">METAS CUMPRIDAS</div><h2 id="cump-titulo">Metas cumpridas</h2></div>
+        <button type="button" class="jan-x" data-fechar-cump aria-label="Fechar">✕</button>
+      </div>
+      <p class="jan-ajuda" style="margin:12px 0 0">Metas finalizadas (100% concluídas) e a respectiva data em que foram cumpridas.</p>
+      <div class="rolagem">
+        <table class="tab-inat">
+          <thead>
+            <tr>
+              <th>Meta</th>
+              <th>Progresso</th>
+              <th>Data de cumprimento</th>
+              <th>Data limite</th>
+              <th>Responsável</th>
+            </tr>
+          </thead>
+          <tbody id="linhas-cumpridas"></tbody>
+        </table>
+      </div>
+      <div class="jan-rod"><button type="button" class="botao" data-fechar-cump>Fechar</button></div>
+    </div>
+  </dialog>
+
   <dialog class="janela janela-inat" id="modal-inativas" aria-labelledby="inat-titulo">
     <div class="jan-int">
       <div class="jan-cab">
@@ -177,7 +203,7 @@
       <p class="jan-ajuda" style="margin:12px 0 0">Metas inativas não têm status e não entram em nenhuma contagem, inclusive a da Visão geral. O progresso exibido é o que a meta tinha quando foi inativada. Reative uma meta para ela voltar à lista.</p>
       <div class="rolagem">
         <table class="tab-inat">
-          <thead><tr><th>Meta</th><th>Progresso na inativação</th><th>Data de criação</th><th>Data de inativação</th><th>Motivo</th><th>Prazo</th><th></th></tr></thead>
+          <thead><tr><th>Meta</th><th>Progresso na inativação</th><th>Data de criação</th><th>Data de inativação</th><th>Motivo</th><th>Data limite</th><th></th></tr></thead>
           <tbody id="linhas-inat"></tbody>
         </table>
       </div>
@@ -260,8 +286,9 @@
 
       <div class="campo-duo">
         <div class="campo">
-          <label for="f-prazo">Prazo <b class="req">*</b></label>
-          <input type="date" id="f-prazo" required aria-describedby="e-prazo">
+          <label for="f-prazo">Data limite (prazo) <b class="req">*</b></label>
+          <input type="date" id="f-prazo" required aria-describedby="e-prazo f-prazo-aj">
+          <p class="ajuda" id="f-prazo-aj" style="margin:6px 0 0">Clique para escolher no calendário.</p>
           <p class="erro" id="e-prazo" role="alert" hidden></p>
         </div>
       </div>
@@ -279,7 +306,6 @@
   <script>
     var fmtN = function (n) { return n.toLocaleString("pt-BR"); };
 
-    // Categorias e os indicadores de cada uma
     var CATS = [
       { id: "gat", nome: "Gestão Ambiental e Territorial", ind: ["cobertura", "agua", "areas", "rondas"] },
       { id: "eco", nome: "Econômico", ind: ["familias", "faturamento"] },
@@ -288,114 +314,113 @@
       { id: "pol", nome: "Políticas Públicas", ind: ["investimento", "beneficiarios"] }
     ];
 
-    // Dados de cada indicador (tabela, painel e gráfico)
     var D = {
       cobertura: { titulo: "Cobertura territorial monitorada", sufixo: "%", min: 25, max: 100, passo: 25, metaVal: 90, serie: [64,66,68,70,71,72],
         desc: "Percentual da área do território com monitoramento atualizado. A apuração considera registros validados pelas equipes de campo e pelas comunidades.",
-        meta: "90%", res: "72%", alc: "80%", cls: "media", st: "Em atenção", gt: "Evolução da cobertura territorial (%)", l1: "Cobertura (%)", l2: "Meta: 90%" },
+        meta: "90%", res: "72%", alc: "80%", cls: "media", st: "Em andamento", gt: "Evolução da cobertura territorial (%)", l1: "Cobertura (%)", l2: "Meta: 90%" },
       agua: { titulo: "Pontos de água monitorados", sufixo: "", min: 0, max: 15, passo: 5, metaVal: 12, serie: [8,9,10,11,12,12],
         desc: "Quantidade de pontos de água do território com coleta e verificação periódicas pelas equipes de campo.",
-        meta: "12 pontos", res: "12 pontos", alc: "100%", cls: "baixa", st: "Em dia", gt: "Evolução dos pontos monitorados", l1: "Pontos monitorados", l2: "Meta: 12 pontos" },
+        meta: "12 pontos", res: "12 pontos", alc: "100%", cls: "cumprida", st: "Cumprida", gt: "Evolução dos pontos monitorados", l1: "Pontos monitorados", l2: "Meta: 12 pontos" },
       areas: { titulo: "Áreas em recuperação", sufixo: " ha", min: 0, max: 60, passo: 20, metaVal: 50, serie: [10,16,22,27,31,35],
         desc: "Área acumulada, em hectares, com ações de recuperação em andamento ou concluídas no território.",
-        meta: "50 ha", res: "35 ha", alc: "70%", cls: "media", st: "Em atenção", gt: "Evolução da área em recuperação (ha)", l1: "Área recuperada (ha)", l2: "Meta: 50 ha" },
+        meta: "50 ha", res: "35 ha", alc: "70%", cls: "media", st: "Em andamento", gt: "Evolução da área em recuperação (ha)", l1: "Área recuperada (ha)", l2: "Meta: 50 ha" },
       rondas: { titulo: "Rondas de vigilância territorial", sufixo: "", min: 0, max: 30, passo: 10, metaVal: 24, serie: [2,5,8,11,14,16],
         desc: "Número acumulado de rondas de vigilância concluídas pelas equipes de proteção no semestre.",
-        meta: "24 rondas", res: "16 rondas", alc: "67%", cls: "alta", st: "Atrasado", gt: "Evolução das rondas concluídas", l1: "Rondas concluídas", l2: "Meta: 24 rondas" },
+        meta: "24 rondas", res: "16 rondas", alc: "67%", cls: "alta", st: "Atrasada", gt: "Evolução das rondas concluídas", l1: "Rondas concluídas", l2: "Meta: 24 rondas" },
 
       familias: { titulo: "Famílias produtoras", sufixo: "", min: 0, max: 150, passo: 50, metaVal: 120, serie: [70,76,82,88,93,96],
         desc: "Número de famílias do território envolvidas em atividades produtivas, como agricultura, extrativismo e artesanato, com acompanhamento técnico.",
-        meta: "120 famílias", res: "96 famílias", alc: "80%", cls: "media", st: "Em atenção", gt: "Evolução das famílias produtoras", l1: "Famílias produtoras", l2: "Meta: 120 famílias" },
+        meta: "120 famílias", res: "96 famílias", alc: "80%", cls: "media", st: "Em andamento", gt: "Evolução das famílias produtoras", l1: "Famílias produtoras", l2: "Meta: 120 famílias" },
       faturamento: { titulo: "Faturamento anual", rotMeta: "Meta anual", prefixo: "R$ ", sufixo: " mil", min: 0, max: 500, passo: 100, metaVal: 480, serie: [12,34,62,96,130,168],
         desc: "Valor acumulado, em reais, da comercialização dos produtos das famílias e das associações do território ao longo do ano.",
-        meta: "R$ 480 mil", res: "R$ 168 mil", alc: "35%", cls: "alta", st: "Atrasado", gt: "Evolução do faturamento acumulado (R$ mil)", l1: "Faturamento acumulado (R$ mil)", l2: "Meta: R$ 480 mil" },
+        meta: "R$ 480 mil", res: "R$ 168 mil", alc: "35%", cls: "alta", st: "Atrasada", gt: "Evolução do faturamento acumulado (R$ mil)", l1: "Faturamento acumulado (R$ mil)", l2: "Meta: R$ 480 mil" },
 
       saneamento: { titulo: "Saneamento básico", sufixo: "%", min: 40, max: 100, passo: 20, metaVal: 85, serie: [62,66,70,73,76,78],
         desc: "Percentual de domicílios do território com acesso adequado a água tratada e a destino seguro do esgoto.",
-        meta: "85%", res: "78%", alc: "92%", cls: "media", st: "Em atenção", gt: "Evolução do acesso a saneamento básico (%)", l1: "Domicílios atendidos (%)", l2: "Meta: 85%" },
+        meta: "85%", res: "78%", alc: "92%", cls: "media", st: "Em andamento", gt: "Evolução do acesso a saneamento básico (%)", l1: "Domicílios atendidos (%)", l2: "Meta: 85%" },
       alunos: { titulo: "Alunos em formação", sufixo: "", min: 0, max: 400, passo: 100, metaVal: 300, serie: [180,215,250,280,300,312],
         desc: "Quantidade de alunos matriculados em cursos de formação oferecidos no território, incluindo educação escolar e formação técnica.",
-        meta: "300 alunos", res: "312 alunos", alc: "104%", cls: "baixa", st: "Em dia", gt: "Evolução dos alunos em formação", l1: "Alunos em formação", l2: "Meta: 300 alunos" },
+        meta: "300 alunos", res: "312 alunos", alc: "104%", cls: "cumprida", st: "Cumprida", gt: "Evolução dos alunos em formação", l1: "Alunos em formação", l2: "Meta: 300 alunos" },
       cursos: { titulo: "Quantidade de cursos oferecidos", sufixo: "", min: 0, max: 15, passo: 5, metaVal: 12, serie: [1,2,4,5,6,7],
         desc: "Número de cursos de formação oferecidos às comunidades no semestre, nas áreas de saúde, educação e formação técnica.",
-        meta: "12 cursos", res: "7 cursos", alc: "58%", cls: "alta", st: "Atrasado", gt: "Evolução dos cursos oferecidos", l1: "Cursos oferecidos", l2: "Meta: 12 cursos" },
+        meta: "12 cursos", res: "7 cursos", alc: "58%", cls: "alta", st: "Atrasada", gt: "Evolução dos cursos oferecidos", l1: "Cursos oferecidos", l2: "Meta: 12 cursos" },
 
       reunioes: { titulo: "Reuniões comunitárias realizadas", sufixo: "", min: 0, max: 30, passo: 10, metaVal: 20, serie: [3,7,11,15,19,22],
         desc: "Número de reuniões realizadas com as comunidades para discussão, planejamento e acompanhamento das ações do território.",
-        meta: "20 reuniões", res: "22 reuniões", alc: "110%", cls: "baixa", st: "Em dia", gt: "Evolução das reuniões realizadas", l1: "Reuniões realizadas", l2: "Meta: 20 reuniões" },
+        meta: "20 reuniões", res: "22 reuniões", alc: "110%", cls: "cumprida", st: "Cumprida", gt: "Evolução das reuniões realizadas", l1: "Reuniões realizadas", l2: "Meta: 20 reuniões" },
 
       investimento: { titulo: "Investimento anual", rotMeta: "Meta anual", prefixo: "R$ ", sufixo: " mil", min: 0, max: 3000, passo: 1000, metaVal: 2400, serie: [120,260,480,700,890,1080],
         desc: "Valor acumulado de recursos públicos investidos no território ao longo do ano, em áreas como saúde, educação, infraestrutura e produção.",
-        meta: "R$ 2,4 milhões", res: "R$ 1,08 milhão", alc: "45%", cls: "media", st: "Em atenção", gt: "Evolução do investimento acumulado (R$ mil)", l1: "Investimento acumulado (R$ mil)", l2: "Meta: R$ 2,4 milhões" },
+        meta: "R$ 2,4 milhões", res: "R$ 1,08 milhão", alc: "45%", cls: "media", st: "Em andamento", gt: "Evolução do investimento acumulado (R$ mil)", l1: "Investimento acumulado (R$ mil)", l2: "Meta: R$ 2,4 milhões" },
       beneficiarios: { titulo: "Beneficiários", sufixo: "", min: 0, max: 1500, passo: 500, metaVal: 1000, serie: [520,700,850,960,1060,1150],
         desc: "Número de pessoas do território atendidas por programas e políticas públicas, como benefícios sociais, saúde e educação.",
-        meta: "1.000 pessoas", res: "1.150 pessoas", alc: "115%", cls: "baixa", st: "Em dia", gt: "Evolução dos beneficiários", l1: "Beneficiários", l2: "Meta: 1.000 pessoas" }
+        meta: "1.000 pessoas", res: "1.150 pessoas", alc: "115%", cls: "cumprida", st: "Cumprida", gt: "Evolução dos beneficiários", l1: "Beneficiários", l2: "Meta: 1.000 pessoas" }
     };
 
-    // Informações exibidas na janela "Detalhes"
     var DET = {
-      cobertura: { metaTxt: "Manter 90% da área do território com monitoramento atualizado.", atual: "30/06/2026", resp: "Mariana Tavares · Coordenação de Monitoramento Territorial", prazo: "30/06/2026",
+      cobertura: { metaTxt: "Manter 90% da área do território com monitoramento atualizado.", atual: "30/06/2026", resp: "Mariana Tavares · Coordenação de Monitoramento Territorial", prazo: "30/06/2026", cumpridaEm: "",
         obs: "Cobertura abaixo da meta por dificuldade de acesso a duas áreas durante o período de cheia. A retomada dos registros em campo está prevista para o próximo ciclo." },
-      agua: { metaTxt: "Monitorar os 12 pontos de água do território todos os meses.", atual: "30/06/2026", resp: "Carlos Mendes · Equipe de Recursos Hídricos", prazo: "30/06/2026",
+      agua: { metaTxt: "Monitorar os 12 pontos de água do território todos os meses.", atual: "30/06/2026", resp: "Carlos Mendes · Equipe de Recursos Hídricos", prazo: "30/06/2026", cumpridaEm: "30/06/2026",
         obs: "Meta atingida. Todos os 12 pontos foram monitorados mensalmente, sem pendências." },
-      areas: { metaTxt: "Alcançar 50 hectares de áreas em processo de recuperação.", atual: "29/06/2026", resp: "Juliana Prado · Equipe Ambiental", prazo: "30/06/2026",
+      areas: { metaTxt: "Alcançar 50 hectares de áreas em processo de recuperação.", atual: "29/06/2026", resp: "Juliana Prado · Equipe Ambiental", prazo: "30/06/2026", cumpridaEm: "",
         obs: "Recuperação abaixo do previsto por atraso na entrega de mudas e período de estiagem. Os 15 hectares restantes estão previstos para o próximo ciclo." },
-      rondas: { metaTxt: "Concluir 24 rondas de vigilância territorial no semestre.", atual: "30/06/2026", resp: "Roberto Alves · Equipe de Proteção Territorial", prazo: "30/06/2026",
+      rondas: { metaTxt: "Concluir 24 rondas de vigilância territorial no semestre.", atual: "30/06/2026", resp: "Roberto Alves · Equipe de Proteção Territorial", prazo: "30/06/2026", cumpridaEm: "",
         obs: "Rondas atrasadas por limitação de equipe e condições climáticas. As 8 rondas pendentes serão reprogramadas com a equipe de proteção territorial." },
-      familias: { metaTxt: "Alcançar 120 famílias produtoras acompanhadas no território.", atual: "28/06/2026", resp: "Patrícia Lima · Equipe de Desenvolvimento Econômico", prazo: "30/06/2026",
+      familias: { metaTxt: "Alcançar 120 famílias produtoras acompanhadas no território.", atual: "28/06/2026", resp: "Patrícia Lima · Equipe de Desenvolvimento Econômico", prazo: "30/06/2026", cumpridaEm: "",
         obs: "Meta ainda não atingida: 24 famílias aguardam a conclusão do cadastro e da assistência técnica. A inclusão das famílias restantes está prevista para o próximo ciclo." },
-      faturamento: { metaTxt: "Atingir R$ 480 mil em faturamento acumulado até o fim de 2026.", atual: "30/06/2026", resp: "Rafael Nogueira · Associações e Cooperativas Produtivas", prazo: "31/12/2026",
+      faturamento: { metaTxt: "Atingir R$ 480 mil em faturamento acumulado até o fim de 2026.", atual: "30/06/2026", resp: "Rafael Nogueira · Associações e Cooperativas Produtivas", prazo: "31/12/2026", cumpridaEm: "",
         obs: "Faturamento abaixo do ritmo necessário para fechar o ano na meta, por queda na safra e dificuldade de escoamento durante o período de cheia. Está em estudo um novo ponto de venda para o segundo semestre." },
-      saneamento: { metaTxt: "Chegar a 85% dos domicílios com saneamento básico adequado.", atual: "27/06/2026", resp: "Luciana Ferraz · Equipe de Saúde e Saneamento", prazo: "30/06/2026",
+      saneamento: { metaTxt: "Chegar a 85% dos domicílios com saneamento básico adequado.", atual: "27/06/2026", resp: "Luciana Ferraz · Equipe de Saúde e Saneamento", prazo: "30/06/2026", cumpridaEm: "",
         obs: "Obras de abastecimento de água concluídas em três comunidades. A comunidade restante depende da liberação de materiais para finalizar a rede." },
-      alunos: { metaTxt: "Manter 300 alunos em formação no território.", atual: "30/06/2026", resp: "Helena Barros · Coordenação de Formação", prazo: "30/06/2026",
+      alunos: { metaTxt: "Manter 300 alunos em formação no território.", atual: "30/06/2026", resp: "Helena Barros · Coordenação de Formação", prazo: "30/06/2026", cumpridaEm: "30/06/2026",
         obs: "Meta superada com a abertura de turmas extras. Não há pendências para o período." },
-      cursos: { metaTxt: "Oferecer 12 cursos de formação às comunidades no semestre.", atual: "29/06/2026", resp: "Marcos Teixeira · Equipe de Educação e Formação", prazo: "30/06/2026",
+      cursos: { metaTxt: "Oferecer 12 cursos de formação às comunidades no semestre.", atual: "29/06/2026", resp: "Marcos Teixeira · Equipe de Educação e Formação", prazo: "30/06/2026", cumpridaEm: "",
         obs: "Cursos atrasados por falta de instrutores e pela dificuldade de deslocamento das equipes. Cinco cursos serão reprogramados para o próximo ciclo." },
-      reunioes: { metaTxt: "Realizar 20 reuniões com as comunidades no semestre.", atual: "30/06/2026", resp: "Sônia Oliveira · Equipe de Governança e Articulação", prazo: "30/06/2026",
+      reunioes: { metaTxt: "Realizar 20 reuniões com as comunidades no semestre.", atual: "30/06/2026", resp: "Sônia Oliveira · Equipe de Governança e Articulação", prazo: "30/06/2026", cumpridaEm: "30/06/2026",
         obs: "Meta superada. As reuniões extras trataram do planejamento das ações do próximo ciclo, e não há pendências." },
-      investimento: { metaTxt: "Alcançar R$ 2,4 milhões em investimentos públicos no território em 2026.", atual: "26/06/2026", resp: "André Cardoso · Articulação de Políticas Públicas", prazo: "31/12/2026",
+      investimento: { metaTxt: "Alcançar R$ 2,4 milhões em investimentos públicos no território em 2026.", atual: "26/06/2026", resp: "André Cardoso · Articulação de Políticas Públicas", prazo: "31/12/2026", cumpridaEm: "",
         obs: "Execução um pouco abaixo do esperado para o período, por atraso na liberação de parte dos repasses. A previsão é regularizar a execução no próximo trimestre." },
-      beneficiarios: { metaTxt: "Atender 1.000 pessoas do território com programas e políticas públicas.", atual: "30/06/2026", resp: "Beatriz Souza · Equipe de Acesso a Direitos", prazo: "30/06/2026",
+      beneficiarios: { metaTxt: "Atender 1.000 pessoas do território com programas e políticas públicas.", atual: "30/06/2026", resp: "Beatriz Souza · Equipe de Acesso a Direitos", prazo: "30/06/2026", cumpridaEm: "30/06/2026",
         obs: "Meta superada com a ampliação do cadastro em benefícios sociais. Não há pendências." }
     };
 
     var meses = ["Jan","Fev","Mar","Abr","Mai","Jun"];
 
-    // Categorias disponíveis no cadastro de metas; os nomes vêm de CATS
     var CATS_FORM = ["gat", "eco", "soc", "gov", "pol"];
-    var CH_METAS = "sistid-metas", CH_IND = "sistid-indicadores-novos", CH_PROG = "sistid-progresso", CH_EXC = "sistid-metas-excluidas", CH_INAT = "sistid-metas-inativas", CH_RESUMO = "sistid-resumo-metas";
+    var CH_METAS = "sistid-metas", CH_IND = "sistid-indicadores-novos", CH_PROG = "sistid-progresso", CH_EXC = "sistid-metas-excluidas", CH_INAT = "sistid-metas-inativas", CH_RESUMO = "sistid-resumo-metas", CH_CUMP = "sistid-datas-cumprimento";
     var UNIDS = {
       "Número absoluto": { pre: "", suf: "" }, "Percentual (%)": { pre: "", suf: "%" },
       "Valor em reais (R$)": { pre: "R$ ", suf: "" }, "Hectares (ha)": { pre: "", suf: " ha" }
     };
 
-    // ---- Persistência (localStorage): lê com validação e grava conferindo o resultado ----
     function lerLS(chave, padrao) {
       try { var v = JSON.parse(localStorage.getItem(chave)); return v && typeof v === "object" ? v : padrao; } catch (e) { return padrao; }
     }
     function gravarLS(chave, valor) {
       try { var txt = JSON.stringify(valor); localStorage.setItem(chave, txt); return localStorage.getItem(chave) === txt; } catch (e) { return false; }
     }
-    var novosInd = lerLS(CH_IND, {});   // { catId: [ { id, nome, unid, desc } ] }
-    var metas = lerLS(CH_METAS, []);    // [ { id, cat, indId, indNome, valor, pre, suf, resp, criadaEm, realizado, atualizadoEm, historico } ]
-    var excluidas = lerLS(CH_EXC, []);  // [ indId ] -> metas pactuadas (pré-cadastradas) que o usuário excluiu
-    var prog = lerLS(CH_PROG, {});      // { indId: { valor, atualizadoEm, origem } }  -> ajustes de indicadores já existentes
+
+    var novosInd = lerLS(CH_IND, {});
+    var metas = lerLS(CH_METAS, []);
+    var excluidas = lerLS(CH_EXC, []);
+    var prog = lerLS(CH_PROG, {});
+    var datasCumprimento = lerLS(CH_CUMP, {});
+
     if (!novosInd || Array.isArray(novosInd)) novosInd = {};
     if (!prog || Array.isArray(prog)) prog = {};
+    if (!datasCumprimento || Array.isArray(datasCumprimento)) datasCumprimento = {};
     if (!Array.isArray(metas)) metas = [];
     if (!Array.isArray(excluidas)) excluidas = [];
     CATS_FORM.forEach(function (c) { if (!Array.isArray(novosInd[c])) novosInd[c] = []; });
-    // Compatibilidade: metas salvas antes de existir progresso começam em 0
+
     metas = metas.filter(function (m) { return m && m.id && m.cat && typeof m.valor === "number" && m.criadaEm; });
     metas.forEach(function (m) {
       if (typeof m.realizado !== "number") m.realizado = 0;
       if (!m.atualizadoEm) m.atualizadoEm = m.criadaEm;
       if (!Array.isArray(m.historico) || !m.historico.length) m.historico = [{ em: m.criadaEm, valor: m.realizado }];
+      if (m.cumpridaEm === undefined) m.cumpridaEm = pctDe(m.realizado, m.valor) >= 100 ? m.atualizadoEm : null;
     });
 
-    // Metas inativas: [ { chave, tipo: "cadastrada"|"pactuada", origemId, inativadaEm, meta: { ...campos de meta cadastrada, prazo } } ]
-    // Perdem o status e saem da lista e de todas as contagens (inclusive o resumo lido pela Visão geral) até serem reativadas.
     var inativas = lerLS(CH_INAT, []);
     if (!Array.isArray(inativas)) inativas = [];
     inativas = inativas.filter(function (r) { return r && r.chave && r.inativadaEm && r.meta && r.meta.cat && typeof r.meta.valor === "number" && r.meta.criadaEm; });
@@ -405,18 +430,26 @@
       if (!m.atualizadoEm) m.atualizadoEm = m.criadaEm;
       if (!Array.isArray(m.historico) || !m.historico.length) m.historico = [{ em: m.criadaEm, valor: m.realizado }];
     });
-    // As metas pactuadas (pré-cadastradas) não trazem data de criação: considera-se o início do período monitorado
     var CRIADA_PACTUADA = new Date(2026, 0, 1, 12).toISOString();
 
-    // ---- Utilitários ----
+    function p2(n) { return n < 10 ? "0" + n : "" + n; }
     function fmtData(d) { return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear(); }
     function fmtDM(d) { return p2(d.getDate()) + "/" + p2(d.getMonth() + 1); }
-    function p2(n) { return n < 10 ? "0" + n : "" + n; }
-    // Datas em texto: "2026-06-30" (campo de data) <-> "30/06/2026"
     function fmtPrazo(iso) { var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return p ? p[3] + "/" + p[2] + "/" + p[1] : ""; }
     function prazoIso(dmy) { var p = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dmy || ""); return p ? p[3] + "-" + p[2] + "-" + p[1] : ""; }
     function isoDeDMY(dmy) { var p = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dmy || ""); return p ? new Date(+p[3], +p[2] - 1, +p[1], 12).toISOString() : new Date().toISOString(); }
     function dataLocalIso(d) { d = new Date(d); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+    function hojeIso() { return dataLocalIso(new Date()); }
+    function normalizarPrazoIso(prazo) {
+      if (!prazo) return "";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return prazo;
+      return prazoIso(prazo) || "";
+    }
+    function estaVencido(prazoIsoVal) {
+      var p = normalizarPrazoIso(prazoIsoVal);
+      if (!p) return false;
+      return hojeIso() > p;
+    }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function t(id, txt) { document.getElementById(id).textContent = txt; }
     function catPorId(cid) { return CATS.filter(function (c) { return c.id === cid; })[0]; }
@@ -424,7 +457,6 @@
     function metaPorId(id) { return metas.filter(function (m) { return m.id === id; })[0]; }
     function fmtU(v, u) { return (u.pre || "") + fmtN(v) + (u.suf || ""); }
     function pctDe(v, meta) { return meta > 0 ? Math.round(v / meta * 100) : 0; }
-    // "1.000,5" ou "2,4" -> número; NaN se inválido
     function lerNumero(txt) {
       var s = txt.trim().replace(/\s/g, "");
       if (!/^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+(,\d+)?$/.test(s)) return NaN;
@@ -434,70 +466,97 @@
       var p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10)), r = x / p;
       return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p;
     }
-    // Unidade (prefixo/sufixo) de um indicador existente, p.ex. "12 pontos" -> sufixo " pontos"
     function unidDe(id) {
       var d = D[id], m;
       if (d.prefixo !== undefined) return { pre: d.prefixo, suf: d.sufixo || "" };
       m = d.res.match(/^[^\d]*[\d.,]+(.*)$/);
       return { pre: "", suf: m ? m[1] : (d.sufixo || "") };
     }
-    // Regra de status a partir do progresso: >=100% em dia; 70–99% em atenção; abaixo disso atrasado; 0% não iniciada
-    function statusPor(p) {
-      if (p >= 100) return { cls: "baixa", st: "Em dia" };
-      if (p >= 70) return { cls: "media", st: "Em atenção" };
-      if (p > 0) return { cls: "alta", st: "Atrasado" };
-      return { cls: "neutra", st: "Não iniciada" };
+
+    // Nova regra central de status:
+    // - Cumpridas: 100% concluídas
+    // - Atrasadas: abaixo de 100% cuja data atual ultrapassou a data limite
+    // - Em andamento: abaixo de 100% dentro do prazo (ou sem data limite vencida)
+    function statusPor(pct, prazoIsoVal) {
+      if (pct >= 100) return { cls: "cumprida", st: "Cumprida", cumprida: true };
+      if (estaVencido(prazoIsoVal)) return { cls: "alta", st: "Atrasada", cumprida: false };
+      return { cls: "media", st: "Em andamento", cumprida: false };
     }
 
-    // ---- Dados "efetivos" de cada linha: base + ajustes salvos ----
+    function registrarDataCumprimento(chave, atingiu100, isoData) {
+      if (atingiu100) {
+        if (!datasCumprimento[chave]) datasCumprimento[chave] = isoData || new Date().toISOString();
+      } else {
+        delete datasCumprimento[chave];
+      }
+      gravarLS(CH_CUMP, datasCumprimento);
+    }
+
+    function obterDataCumprimento(chave, metaObj, itemBase) {
+      var pct = metaObj ? pctDe(metaObj.realizado, metaObj.valor) : (parseInt(itemBase.alc, 10) || 0);
+      if (pct < 100) return "";
+      if (metaObj && metaObj.cumpridaEm) return fmtData(new Date(metaObj.cumpridaEm));
+      if (datasCumprimento[chave]) return fmtData(new Date(datasCumprimento[chave]));
+      if (DET[chave] && DET[chave].cumpridaEm) return DET[chave].cumpridaEm;
+      if (metaObj && metaObj.atualizadoEm) return fmtData(new Date(metaObj.atualizadoEm));
+      if (itemBase && itemBase.atual) return itemBase.atual;
+      return "";
+    }
+
     function efExistente(id) {
-      var d = D[id], pr = prog[id], u = unidDe(id), e = {}, k, pct, s;
+      var d = D[id], pr = prog[id], u = unidDe(id), e = {}, k, pct, s, prazoDmy = DET[id] ? DET[id].prazo : "";
       for (k in d) e[k] = d[k];
       e.id = id; e.nova = false; e.un = u; e.serie = d.serie.slice();
       e.real = d.serie[d.serie.length - 1]; e.atual = DET[id].atual;
+      e.prazoIso = prazoIso(prazoDmy); e.prazoFmt = prazoDmy || "";
       if (pr && typeof pr.valor === "number") {
-        pct = pctDe(pr.valor, d.metaVal); s = statusPor(pct);
         e.real = pr.valor; e.serie[e.serie.length - 1] = pr.valor;
         e.res = (u.suf === " mil" && pr.valor >= 1000)
-          ? u.pre + fmtN(pr.valor / 1000) + (pr.valor < 2000 ? " milhão" : " milhões")   // ex.: R$ 1,5 milhão, como no valor original
+          ? u.pre + fmtN(pr.valor / 1000) + (pr.valor < 2000 ? " milhão" : " milhões")
           : fmtU(pr.valor, u);
-        e.alc = pct + "%"; e.cls = s.cls; e.st = s.st; e.atual = fmtData(new Date(pr.atualizadoEm));
+        e.atual = fmtData(new Date(pr.atualizadoEm));
         while (e.max < pr.valor) e.max += e.passo;
         while (e.min > pr.valor) e.min = Math.max(0, e.min - e.passo);
       }
+      pct = pctDe(e.real, d.metaVal);
+      s = statusPor(pct, e.prazoIso);
+      e.alc = pct + "%"; e.cls = s.cls; e.st = s.st; e.cumprida = s.cumprida;
       return e;
     }
+
     function descMeta(m) {
       var n;
       if (D[m.indId]) return D[m.indId].desc;
       n = novoDaCat(m.cat, m.indId);
       return (n && n.desc) || "Sem descrição informada.";
     }
+
     function efMeta(m) {
       var h = m.historico.slice(-6), vals = h.map(function (x) { return x.valor; }),
           top = Math.max(m.valor, Math.max.apply(null, vals)), passo = passoBom(top / 3), u = { pre: m.pre, suf: m.suf },
-          pct = pctDe(m.realizado, m.valor), s = statusPor(pct);
+          pct = pctDe(m.realizado, m.valor), pIso = normalizarPrazoIso(m.prazo), s = statusPor(pct, pIso);
       return { id: m.id, nova: true, reativada: !!m.reativadaEm, titulo: m.indNome, desc: descMeta(m), prefixo: m.pre, sufixo: m.suf, un: u,
         min: 0, max: Math.ceil(top / passo) * passo, passo: passo, metaVal: m.valor, serie: vals,
         labels: h.map(function (x) { return fmtDM(new Date(x.em)); }),
-        meta: fmtU(m.valor, u), res: fmtU(m.realizado, u), real: m.realizado, alc: pct + "%", cls: s.cls, st: s.st,
+        meta: fmtU(m.valor, u), res: fmtU(m.realizado, u), real: m.realizado, alc: pct + "%",
+        cls: s.cls, st: s.st, cumprida: s.cumprida, prazoIso: pIso, prazoFmt: fmtPrazo(pIso),
         gt: "Evolução do progresso da meta", l1: "Realizado", l2: "Meta: " + fmtU(m.valor, u), rotMeta: "Meta",
         atual: fmtData(new Date(m.atualizadoEm)) };
     }
+
     function E(id) { var m = metaPorId(id); return m ? efMeta(m) : efExistente(id); }
 
-    // Informações da janela "Detalhes"
     function X(id) {
       var m = metaPorId(id), x, r = {}, k, pr;
       if (m) {
         return { metaTxt: "Atingir " + fmtU(m.valor, { pre: m.pre, suf: m.suf }) + " · meta cadastrada em " + fmtData(new Date(m.criadaEm)) + (m.reativadaEm ? " e reativada em " + fmtData(new Date(m.reativadaEm)) : "") + ".",
-          atual: fmtData(new Date(m.atualizadoEm)), resp: m.resp, prazoRot: m.prazo ? "Prazo" : "Data de criação", prazo: m.prazo ? fmtPrazo(m.prazo) : fmtData(new Date(m.criadaEm)),
+          atual: fmtData(new Date(m.atualizadoEm)), resp: m.resp, prazoRot: "Data limite", prazo: fmtPrazo(m.prazo) || "Não definida",
           obs: m.realizado > 0 ? "Sem observações registradas." : "Meta recém-cadastrada, ainda sem progresso. Atualize o realizado conforme as ações forem concluídas.",
           manual: m.historico.length > 1 ? m.atualizadoEm : null };
       }
       x = DET[id]; pr = prog[id];
       for (k in x) r[k] = x[k];
-      r.prazoRot = "Prazo"; r.manual = pr ? pr.atualizadoEm : null;
+      r.prazoRot = "Data limite"; r.manual = pr ? pr.atualizadoEm : null;
       if (pr) r.atual = fmtData(new Date(pr.atualizadoEm));
       return r;
     }
@@ -509,6 +568,8 @@
 
     function pactuadaInativa(i) { return inativas.some(function (r) { return r.tipo === "pactuada" && r.origemId === i; }); }
     function idsDaCat(c) { return c.ind.filter(function (i) { return excluidas.indexOf(i) < 0 && !pactuadaInativa(i); }).concat(metas.filter(function (m) { return m.cat === c.id; }).map(function (m) { return m.id; })); }
+    // Visualização principal: exclui metas já cumpridas (100%), exibindo apenas Atrasadas e Em andamento
+    function idsAtivosDaCat(c) { return idsDaCat(c).filter(function (i) { return !E(i).cumprida; }); }
     function y(d, v) { return 160 - (v - d.min) / (d.max - d.min) * 140; }
     function serie(d) {
       var lb = d.labels || meses;
@@ -536,12 +597,12 @@
     }
 
     function mostrar(id) {
-      var d = E(id);
+      var d = E(id), x = X(id);
       t("p-titulo", d.titulo);
       t("p-sub", "PAINEL DO INDICADOR SELECIONADO · " + cat.nome + " · Rio Verde");
       t("p-desc", d.desc);
       t("p-metarot", d.rotMeta || "Meta semestral");
-      t("p-meta", d.meta); t("p-res", d.res); t("p-alc", d.alc);
+      t("p-meta", d.meta); t("p-res", d.res); t("p-prazo", d.prazoFmt || x.prazo || "Não definida");
       var st = document.getElementById("p-status");
       st.className = "badge " + d.cls; st.textContent = "● " + d.st;
       t("p-gtitulo", d.gt); t("p-leg1", d.l1); t("p-leg2", d.l2); t("p-serie", serie(d));
@@ -549,7 +610,7 @@
     }
 
     function selecionar(id) {
-      atual = atual === id ? null : id;
+      atual = id && atual === id ? null : id;
       linhas.forEach(function (tr) {
         var sel = tr.dataset.id === atual;
         tr.classList.toggle("sel", sel);
@@ -562,12 +623,17 @@
 
     function linhaHtml(id) {
       var d = E(id), a = parseInt(d.alc, 10);
-      return '<tr data-id="' + id + '" data-cls="' + d.cls + '" tabindex="0"><td><b>' + esc(d.titulo) + '</b>' + (d.nova ? ' <span class="tag-nova">' + (d.reativada ? 'Reativada' : 'Nova meta') + '</span>' : '') + '<small></small></td><td>' + esc(d.meta) + '</td><td>' + esc(d.res) +
-        '</td><td><div class="prog"><i style="--p:' + Math.min(a, 100) + '%"></i>' + d.alc + '</div></td><td><span class="badge ' + d.cls + '" style="margin:0">● ' + d.st +
-        '</span></td><td>' + d.atual + '</td><td><button type="button" class="lnk" data-detalhes>Detalhes →</button></td></tr>';
+      return '<tr data-id="' + id + '" data-cls="' + d.cls + '" tabindex="0">' +
+        '<td><b>' + esc(d.titulo) + '</b>' + (d.nova ? ' <span class="tag-nova">' + (d.reativada ? 'Reativada' : 'Nova meta') + '</span>' : '') + '<small></small></td>' +
+        '<td>' + esc(d.meta) + '</td>' +
+        '<td>' + esc(d.res) + '</td>' +
+        '<td><div class="prog"><i style="--p:' + Math.min(Math.max(a, 0), 100) + '%"></i>' + d.alc + '</div></td>' +
+        '<td><span class="badge ' + d.cls + '" style="margin:0">● ' + d.st + '</span></td>' +
+        '<td>' + (d.prazoFmt ? esc(d.prazoFmt) : '<span class="vazio-inat">Não definida</span>') + '</td>' +
+        '<td>' + d.atual + '</td>' +
+        '<td><button type="button" class="lnk" data-detalhes>Detalhes →</button></td></tr>';
     }
 
-    // Filtro de status: clicar num status mostra só as metas dele; clicar de novo remove o filtro
     var filtroStatus = null, totalLinhas = 0;
     var chipsEl = document.getElementById("chips-status");
     function marcarChips() {
@@ -581,7 +647,7 @@
         tr.hidden = !ok; if (ok) vis++;
       });
       document.getElementById("sem-resultado").hidden = vis > 0;
-      t("r-tab", (vis ? "Exibindo 1–" + vis : "Exibindo 0") + " de " + totalLinhas + (totalLinhas === 1 ? " indicador" : " indicadores") + " · Metas pactuadas para 2026");
+      t("r-tab", (vis ? "Exibindo 1–" + vis : "Exibindo 0") + " de " + totalLinhas + (totalLinhas === 1 ? " meta ativa" : " metas ativas") + " · Metas cumpridas ocultas da lista principal");
     }
     chipsEl.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-status]"); if (!b) return;
@@ -589,22 +655,19 @@
       marcarChips(); aplicarBusca();
     });
 
-    // Resumo para o painel inicial (visao-geral.html): total de metas e quantas ainda não foram atingidas.
-    // Considera todas as categorias; é regravado a cada mudança (adicionar, excluir, salvar progresso).
-    // Também publica os alertas: metas "Atrasado" (alta) e "Em atenção" (média), das mais críticas para as menos.
     function publicarResumo() {
       var total = 0, andamento = 0, soma = 0, alertas = [], proximas = [];
       CATS.forEach(function (c) {
         idsDaCat(c).forEach(function (i) {
           var d = E(i), pc = parseInt(d.alc, 10) || 0, falta;
-          total++; if (d.cls !== "baixa") andamento++;
-          // "Metas mais próximas de bater": já passaram de 70% e ainda não chegaram a 100%
-          if (pc >= 70 && pc < 100 && d.metaVal > d.real) {
+          total++;
+          if (!d.cumprida) andamento++;
+          if (!d.cumprida && pc >= 70 && pc < 100 && d.metaVal > d.real) {
             falta = Math.round((d.metaVal - d.real) * 100) / 100;
             proximas.push({ id: i, titulo: d.titulo, res: d.res, meta: d.meta, alc: pc, falta: fmtU(falta, d.un), cat: c.nome });
           }
           soma += Math.min(parseInt(d.alc, 10) || 0, 100);
-          if (d.cls === "alta" || d.cls === "media")
+          if (!d.cumprida && (d.cls === "alta" || d.cls === "media"))
             alertas.push({ id: i, titulo: d.titulo, cls: d.cls, res: d.res, meta: d.meta, alc: parseInt(d.alc, 10) || 0, resp: X(i).resp, cat: c.nome, atual: d.atual });
         });
       });
@@ -613,29 +676,81 @@
       gravarLS(CH_RESUMO, { total: total, andamento: andamento, media: total ? Math.round(soma / total) : 0, alertas: alertas, proximas: proximas, em: new Date().toISOString() });
     }
 
-    // Troca de categoria: refaz os cards, a tabela e o painel. Com "manter", preserva a seleção e a busca
+    function prazoMaisProximo(ids) {
+      var ordenados = ids.map(function (i) { return E(i); })
+        .filter(function (d) { return !!d.prazoIso; })
+        .sort(function (a, b) { return a.prazoIso.localeCompare(b.prazoIso); });
+      if (!ordenados.length) return { rot: "Sem prazo", sub: "Nenhuma meta ativa com data limite" };
+      return { rot: ordenados[0].prazoFmt, sub: ordenados[0].titulo };
+    }
+
     function renderCat(cid, manter) {
       var antes = atual;
       cat = catPorId(cid);
       document.querySelectorAll(".abas button").forEach(function (b) { b.classList.toggle("ativa", b.dataset.cat === cid); });
-      var ids = idsDaCat(cat), n = ids.length, c = { baixa: 0, media: 0, alta: 0, neutra: 0 };
-      ids.forEach(function (i) { c[E(i).cls]++; });
+      var ids = idsAtivosDaCat(cat), n = ids.length, c = { media: 0, alta: 0 };
+      ids.forEach(function (i) { var st = E(i).cls; if (c[st] !== undefined) c[st]++; });
       t("k-total", n); t("k-cat", cat.nome);
-      [["dia", "baixa"], ["atencao", "media"], ["atrasado", "alta"]].forEach(function (p) {
-        t("k-" + p[0], c[p[1]]); t("k-" + p[0] + "-p", (n ? Math.round(c[p[1]] / n * 100) : 0) + "% dos indicadores");
-      });
+      t("k-andamento", c.media); t("k-andamento-p", (n ? Math.round(c.media / n * 100) : 0) + "% das metas ativas");
+      t("k-atrasado", c.alta); t("k-atrasado-p", (n ? Math.round(c.alta / n * 100) : 0) + "% das metas ativas");
+      var prx = prazoMaisProximo(ids);
+      t("k-prazo", prx.rot); t("k-prazo-p", prx.sub);
+
       tbody.innerHTML = ids.map(function (i) { return linhaHtml(i); }).join("") +
-        '<tr id="sem-resultado" hidden><td colspan="7" style="color:var(--cinza);text-align:center;padding:28px 16px">' + (n ? "Nenhuma meta encontrada com os filtros selecionados." : "Nenhuma meta nesta categoria. Use “+ Adicionar meta” para cadastrar uma.") + '</td></tr>';
+        '<tr id="sem-resultado" hidden><td colspan="8" style="color:var(--cinza);text-align:center;padding:28px 16px">' + (n ? "Nenhuma meta encontrada com os filtros selecionados." : "Nenhuma meta em andamento ou atrasada nesta categoria.") + '</td></tr>';
       linhas = tbody.querySelectorAll("tr[data-id]");
       totalLinhas = n;
       if (!manter) { document.getElementById("busca").value = ""; filtroStatus = null; }
       marcarChips();
       atual = null;
-      selecionar(manter && ids.indexOf(antes) >= 0 ? antes : ids[0]); // o primeiro já vem selecionado, como no Figma
+      selecionar(manter && ids.indexOf(antes) >= 0 ? antes : ids[0]);
       aplicarBusca();
       publicarResumo();
       atualizarBotaoInativas();
+      atualizarBotaoCumpridas();
     }
+
+    // ---- Modal de Metas Cumpridas ----
+    var dlgCump = document.getElementById("modal-cumpridas"), tbCump = document.getElementById("linhas-cumpridas"), btnCump = document.getElementById("btn-metas-cumpridas");
+
+    function metasCumpridasDaCat() {
+      if (!cat) return [];
+      return idsDaCat(cat).map(function (id) {
+        return { id: id, d: E(id), x: X(id), m: metaPorId(id) };
+      }).filter(function (item) {
+        return item.d.cumprida;
+      });
+    }
+
+    function atualizarBotaoCumpridas() {
+      var n = metasCumpridasDaCat().length;
+      btnCump.textContent = "Exibir metas cumpridas" + (n ? " (" + n + ")" : "");
+    }
+
+    function renderCumpridas() {
+      var lista = metasCumpridasDaCat();
+      t("cump-titulo", "Metas cumpridas" + (cat ? " · " + cat.nome : ""));
+      if (!lista.length) {
+        tbCump.innerHTML = '<tr><td colspan="5" style="color:var(--cinza);text-align:center;padding:28px 16px">Nenhuma meta cumprida' + (cat ? " em " + esc(cat.nome) : "") + ' no momento.</td></tr>';
+        return;
+      }
+      tbCump.innerHTML = lista.map(function (item) {
+        var dataCump = obterDataCumprimento(item.id, item.m, item.d);
+        var prazoStr = item.d.prazoFmt || (item.x && item.x.prazo) || "";
+        return '<tr>' +
+          '<td><b>' + esc(item.d.titulo) + '</b><small>' + esc(item.d.res) + ' de ' + esc(item.d.meta) + '</small></td>' +
+          '<td><div class="prog"><i style="--p:100%"></i>' + esc(item.d.alc) + '</div></td>' +
+          '<td>' + (dataCump ? esc(dataCump) : '<span class="vazio-inat">Data de conclusão não registrada</span>') + '</td>' +
+          '<td>' + (prazoStr ? esc(prazoStr) : '<span class="vazio-inat">Não definida</span>') + '</td>' +
+          '<td>' + esc((item.x && item.x.resp) || "Não informado") + '</td>' +
+          '</tr>';
+      }).join("");
+    }
+
+    btnCump.addEventListener("click", function () { renderCumpridas(); dlgCump.showModal(); });
+    dlgCump.addEventListener("click", function (e) {
+      if (e.target === dlgCump || e.target.closest("[data-fechar-cump]")) dlgCump.close();
+    });
 
     // ---- Janela de detalhes + atualização de progresso ----
     function erroProg(msg) { var e = document.getElementById("m-real-erro"); e.textContent = msg || ""; e.hidden = !msg; document.getElementById("m-real").setAttribute("aria-invalid", msg ? "true" : "false"); }
@@ -648,7 +763,7 @@
       t("m-meta", d.meta); t("m-metatxt", x.metaTxt);
       t("m-res", d.res); t("m-restxt", d.alc + " da meta · atualizado em " + x.atual);
       t("m-leg1", d.l1); t("m-leg2", d.l2); t("m-serie", serie(d));
-      t("m-resp", x.resp); t("m-prazo-t", x.prazoRot); t("m-prazo", x.prazo || DET[id].prazo); t("m-obs", x.obs);
+      t("m-resp", x.resp); t("m-prazo-t", x.prazoRot || "Data limite"); t("m-prazo", d.prazoFmt || x.prazo || "Não definida"); t("m-obs", x.obs);
       var st = document.getElementById("m-status");
       st.className = "badge " + d.cls; st.textContent = "● " + d.st;
       document.getElementById("m-real").value = fmtN(d.real);
@@ -657,7 +772,7 @@
       erroProg(""); infoProg(x); fecharConfirmacao();
       if (msgInfo) t("m-real-info", msgInfo);
       if (!modal.open) modal.showModal();
-      desenhar(d, "m-svg"); // depois de abrir a janela, para a animação ser vista
+      desenhar(d, "m-svg");
     }
 
     document.getElementById("m-real").addEventListener("input", function (e) {
@@ -667,13 +782,15 @@
     });
 
     function salvarProgresso() {
-      var id = abertoId, v = lerNumero(document.getElementById("m-real").value), m = metaPorId(id), ok, ant, agora = new Date().toISOString();
+      var id = abertoId, v = lerNumero(document.getElementById("m-real").value), m = metaPorId(id), ok, ant, agora = new Date().toISOString(), pctNovo;
       if (isNaN(v)) { erroProg("Informe um número válido (ex.: 50 ou 2,4)."); document.getElementById("m-real").focus(); return; }
+      pctNovo = m ? pctDe(v, m.valor) : pctDe(v, D[id].metaVal);
       if (m) {
-        ant = { r: m.realizado, a: m.atualizadoEm, n: m.historico.length };
+        ant = { r: m.realizado, a: m.atualizadoEm, n: m.historico.length, c: m.cumpridaEm };
         m.realizado = v; m.atualizadoEm = agora; m.historico.push({ em: agora, valor: v });
+        m.cumpridaEm = pctNovo >= 100 ? (m.cumpridaEm || agora) : null;
         ok = gravarLS(CH_METAS, metas);
-        if (!ok) { m.realizado = ant.r; m.atualizadoEm = ant.a; m.historico.length = ant.n; }
+        if (!ok) { m.realizado = ant.r; m.atualizadoEm = ant.a; m.historico.length = ant.n; m.cumpridaEm = ant.c; }
       } else {
         ant = prog[id];
         prog[id] = { valor: v, atualizadoEm: agora, origem: "manual" };
@@ -681,14 +798,20 @@
         if (!ok) { if (ant) prog[id] = ant; else delete prog[id]; }
       }
       if (!ok) { erroProg("Não foi possível salvar o progresso no navegador (armazenamento indisponível ou cheio)."); return; }
+      registrarDataCumprimento(m ? m.id : id, pctNovo >= 100, agora);
       if (window.sincronizar) window.sincronizar();
       renderCat(cat.id, true);
-      abrir(id, "Progresso salvo em " + fmtData(new Date(agora)) + ".");
+      if (pctNovo >= 100) {
+        modal.close();
+        aviso("Meta concluída (100%) e movida para “Exibir metas cumpridas”.");
+      } else {
+        abrir(id, "Progresso salvo em " + fmtData(new Date(agora)) + ".");
+      }
     }
     document.getElementById("m-salvar").addEventListener("click", salvarProgresso);
     document.getElementById("m-real").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); salvarProgresso(); } });
 
-    // ---- Inativar meta (com confirmação na própria janela) ----
+    // ---- Inativar meta ----
     function fecharConfirmacao() {
       document.getElementById("m-confirma").hidden = true;
       document.getElementById("m-rod").hidden = false;
@@ -705,15 +828,13 @@
       limparMotivo();
       document.getElementById("m-rod").hidden = true;
       document.getElementById("m-confirma").hidden = false;
-      document.getElementById("m-conf-nao").focus(); // o foco começa no botão seguro
+      document.getElementById("m-conf-nao").focus();
     }
-    // Cópia das listas para desfazer tudo se o navegador não conseguir gravar
     function copiaListas() { return { metas: metas.slice(), inativas: inativas.slice(), excl: excluidas.slice() }; }
     function restaurarListas(bk) {
       metas = bk.metas; inativas = bk.inativas; excluidas = bk.excl;
       gravarLS(CH_METAS, metas); gravarLS(CH_INAT, inativas); gravarLS(CH_EXC, excluidas);
     }
-    // Meta pactuada (pré-cadastrada) no mesmo formato das metas cadastradas, para poder ser reativada e editada
     function fotoPactuada(id) {
       var e = efExistente(id), x = DET[id], pr = prog[id], hist = [];
       e.serie.forEach(function (v, k) { hist.push({ em: new Date(2026, k + 1, 0, 12).toISOString(), valor: v }); });
@@ -754,9 +875,8 @@
       this.setAttribute("aria-invalid", "false"); document.getElementById("m-motivo-erro").hidden = true;
     });
 
-    // ---- Metas inativas: janela sobreposta com a lista e a opção de reativar ----
+    // ---- Metas inativas ----
     var dlgInat = document.getElementById("modal-inativas"), tbInat = document.getElementById("linhas-inat"), btnInat = document.getElementById("btn-inativas");
-    // Só as metas inativas da categoria aberta na tela (Econômico mostra as do Econômico, Social as do Social etc.)
     function inativasDaCat() { return cat ? inativas.filter(function (r) { return r.meta.cat === cat.id; }) : []; }
     function atualizarBotaoInativas() { var n = inativasDaCat().length; btnInat.textContent = "Ver metas inativas" + (n ? " (" + n + ")" : ""); }
     function renderInativas() {
@@ -802,7 +922,7 @@
     });
     document.getElementById("busca").addEventListener("input", aplicarBusca);
 
-    // ---- Adicionar meta ----
+    // ---- Adicionar / Reativar meta ----
     var fm = {
       dlg: document.getElementById("modal-meta"), form: document.getElementById("form-meta"),
       cat: document.getElementById("f-cat"), grupo: document.getElementById("f-ind"), ajuda: document.getElementById("f-ind-ajuda"),
@@ -813,18 +933,16 @@
       data: document.getElementById("f-data"), dataAj: document.getElementById("f-data-aj"), resp: document.getElementById("f-resp"),
       prazo: document.getElementById("f-prazo"), etq: document.getElementById("f-etq"), enviar: document.getElementById("f-enviar"), reativarAj: document.getElementById("f-reativar-aj")
     };
-    var reativando = null; // registro de meta inativa em reativação (null = adicionando meta nova)
+    var reativando = null;
     var toastEl = document.getElementById("toast-meta"), toastTimer = null;
     function modo() { return fm.form.querySelector("input[name=f-modo]:checked").value; }
 
-    // Indicadores já cadastrados na categoria (existentes + criados pelo usuário)
     function indicadoresDa(cid) {
       var lista = catPorId(cid).ind.map(function (i) { return { v: i, t: D[i].titulo }; });
       novosInd[cid].forEach(function (n) { lista.push({ v: n.id, t: n.nome }); });
       return lista;
     }
 
-    // Unidade do campo "Valor da meta", conforme o indicador escolhido ou criado
     function unidadeAtual() {
       var u = { pre: "", suf: "" }, v = fm.sel.value;
       if (modo() === "novo") u = UNIDS[fm.unid.value] || u;
@@ -847,7 +965,6 @@
 
     fm.cat.innerHTML += CATS_FORM.map(function (cid) { return '<option value="' + cid + '">' + esc(catPorId(cid).nome) + "</option>"; }).join("");
 
-    // Atualiza o dropdown de indicadores sempre que a categoria muda
     function atualizarIndicadores() {
       var cid = fm.cat.value;
       fm.grupo.disabled = !cid;
@@ -869,7 +986,7 @@
       else if (v && (n = novoDaCat(cid, v))) txt = n.desc;
       fm.desc.textContent = txt; fm.desc.hidden = !txt;
     }
-    // Sem argumento: meta nova. Com um registro de meta inativa: o mesmo formulário, já preenchido, para reativá-la
+
     function abrirMeta(rec) {
       var m;
       reativando = rec && rec.meta ? rec : null;
@@ -885,11 +1002,12 @@
         m = reativando.meta;
         fm.cat.value = m.cat; atualizarIndicadores();
         fm.sel.value = m.indId; mostrarDescricao(); atualizarUnidade();
-        fm.valor.value = fmtN(m.valor); fm.resp.value = m.resp; fm.prazo.value = m.prazo || "";
+        fm.valor.value = fmtN(m.valor); fm.resp.value = m.resp; fm.prazo.value = normalizarPrazoIso(m.prazo) || "";
       }
       fm.dlg.showModal();
       (reativando ? fm.valor : fm.cat).focus();
     }
+
     function aviso(txt) {
       document.getElementById("toast-txt").textContent = txt;
       toastEl.hidden = false;
@@ -918,13 +1036,12 @@
       else if (isNaN(valor) || valor <= 0) falha("valor", "Informe um número maior que zero (ex.: 120 ou 2,4).");
       var resp = fm.resp.value.trim().replace(/\s+/g, " ");
       if (resp.length < 3) falha("resp", "Informe o responsável pela meta.");
-      var prazo = fm.prazo.value, baseData = reativando ? dataLocalIso(reativando.meta.criadaEm) : dataLocalIso(new Date());
-      if (!prazo) falha("prazo", "Informe o prazo da meta.");
-      else if (!fmtPrazo(prazo)) falha("prazo", "Informe uma data válida.");
-      else if (prazo < baseData) falha("prazo", "O prazo não pode ser anterior à data de criação (" + fmtPrazo(baseData) + ").");
+      var prazo = fm.prazo.value, baseData = reativando ? dataLocalIso(reativando.meta.criadaEm) : hojeIso();
+      if (!prazo) falha("prazo", "Informe a data limite da meta.");
+      else if (!fmtPrazo(prazo)) falha("prazo", "Informe uma data limite válida.");
+      else if (prazo < baseData) falha("prazo", "A data limite não pode ser anterior à data de criação (" + fmtPrazo(baseData) + ").");
       if (!ok) { primeiro.focus(); return; }
 
-      // Monta os registros e grava; se o armazenamento falhar, desfaz e mantém o formulário aberto
       var agora = new Date(), iso = agora.toISOString(), u = unidadeAtual(), indId, indNome, criado = null, rec = reativando, bk = copiaListas(), meta, base, mesmo;
       if (modo() === "novo") {
         criado = { id: "novo-" + agora.getTime(), nome: nome, unid: fm.unid.value, desc: fm.descNovo.value.trim() };
@@ -932,18 +1049,18 @@
         novosInd[cid].push(criado);
       } else { indId = fm.sel.value; indNome = fm.sel.options[fm.sel.selectedIndex].text; }
       if (rec) {
-        // Reativação: vale o que está no formulário. Data de criação e progresso são mantidos, a não ser que o indicador mude
         base = rec.meta; mesmo = indId === base.indId;
+        var realMantido = mesmo ? base.realizado : 0;
+        var pctMantido = pctDe(realMantido, valor);
         meta = { id: base.id || "meta-" + agora.getTime(), cat: cid, indId: indId, indNome: indNome, valor: valor, pre: u.pre, suf: u.suf, resp: resp, prazo: prazo,
-          criadaEm: base.criadaEm, realizado: mesmo ? base.realizado : 0, atualizadoEm: iso, historico: mesmo ? base.historico : [{ em: iso, valor: 0 }], reativadaEm: iso };
+          criadaEm: base.criadaEm, realizado: realMantido, atualizadoEm: iso, historico: mesmo ? base.historico : [{ em: iso, valor: 0 }],
+          reativadaEm: iso, cumpridaEm: pctMantido >= 100 ? (base.cumpridaEm || iso) : null };
         metas.push(meta);
         inativas = inativas.filter(function (r) { return r !== rec; });
-        // A meta pactuada original não volta: quem passa a valer é a versão reativada
         if (rec.tipo === "pactuada" && excluidas.indexOf(rec.origemId) < 0) excluidas.push(rec.origemId);
       } else {
-        // Metas novas começam com 0 de progresso
         meta = { id: "meta-" + agora.getTime(), cat: cid, indId: indId, indNome: indNome, valor: valor, pre: u.pre, suf: u.suf, resp: resp, prazo: prazo,
-          criadaEm: iso, realizado: 0, atualizadoEm: iso, historico: [{ em: iso, valor: 0 }] };
+          criadaEm: iso, realizado: 0, atualizadoEm: iso, historico: [{ em: iso, valor: 0 }], cumpridaEm: null };
         metas.push(meta);
       }
 
@@ -956,13 +1073,15 @@
       if (window.sincronizar) window.sincronizar();
       fm.dlg.close();
       if (rec && dlgInat.open) dlgInat.close();
-      // Mostra a meta na lista: abre a aba da categoria e seleciona a linha
       renderCat(cid);
-      selecionar(meta.id);
       var tr = tbody.querySelector('tr[data-id="' + meta.id + '"]');
-      if (tr) { tr.classList.add("nova-linha"); tr.scrollIntoView({ block: "center", behavior: "smooth" }); }
-      aviso(rec ? "Meta “" + indNome + "” reativada (" + catPorId(cid).nome + ") e de volta às contagens, com " + pctDe(meta.realizado, valor) + "% de progresso."
-                : "Meta de " + fmtU(valor, u) + " adicionada ao indicador “" + indNome + "” (" + catPorId(cid).nome + "), com 0% de progresso.");
+      if (tr) {
+        selecionar(meta.id);
+        tr.classList.add("nova-linha");
+        tr.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+      aviso(rec ? "Meta “" + indNome + "” reativada (" + catPorId(cid).nome + ") com data limite em " + fmtPrazo(prazo) + "."
+                : "Meta de " + fmtU(valor, u) + " adicionada ao indicador “" + indNome + "” (" + catPorId(cid).nome + "), com data limite em " + fmtPrazo(prazo) + ".");
     }
 
     document.getElementById("btn-add-meta").addEventListener("click", function () { abrirMeta(null); });
@@ -982,20 +1101,23 @@
 
     renderCat("gat");
 
-    // Link vindo do painel inicial (indicadores.html#<id da meta>): abre a categoria e seleciona a meta
     function abrirPorHash() {
       var h = decodeURIComponent((location.hash || "").slice(1)), c;
       if (!h) return;
       c = CATS.filter(function (x) { return idsDaCat(x).indexOf(h) >= 0; })[0];
       if (!c) return;
       renderCat(c.id);
+      if (E(h).cumprida) {
+        renderCumpridas();
+        dlgCump.showModal();
+        return;
+      }
       if (atual !== h) selecionar(h);
       var tr = tbody.querySelector('tr[data-id="' + h + '"]');
       if (tr) tr.scrollIntoView({ block: "center" });
     }
     abrirPorHash();
-    window.addEventListener("hashchange", abrirPorHash); // links do sininho estando já nesta tela
+    window.addEventListener("hashchange", abrirPorHash);
   </script>
-
 </body>
 </html>
