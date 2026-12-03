@@ -388,14 +388,13 @@ function pronto(fn) { if (document.readyState === "loading") document.addEventLi
 //  - Cada alerta vira uma notificação gravada no navegador no momento em que aparece; depois disso ela
 //    NÃO muda mais (mesmo que a meta seja atualizada, concluída ou excluída). É um histórico.
 //  - Notificação nova aparece normal; depois que a pessoa abre o sino, na vez seguinte ela fica esmaecida (lida).
-//  - A data do alerta é a da última atualização da meta (quando o status "Atrasado" foi registrado).
+//  - A data do alerta é a da última atualização da meta (quando o status "Atrasada" foi registrado).
 // Lê o resumo que a tela Indicadores e metas grava no navegador para descobrir novos alertas.
 pronto(function () {
   var CH = "sistid-resumo-metas", CH_N = "sistid-notificacoes", DIAS = 30, MAX = 100;
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   // Dados de exemplo, usados enquanto a tela Indicadores e metas ainda não gravou o resumo
   var PADRAO = [
-    { id: "faturamento", titulo: "Faturamento anual", cls: "alta", res: "R$ 168 mil", meta: "R$ 480 mil", alc: 35, cat: "Econômico", atual: "30/06/2026" },
     { id: "cursos", titulo: "Quantidade de cursos oferecidos", cls: "alta", res: "7 cursos", meta: "12 cursos", alc: 58, cat: "Social, Saúde e Educação", atual: "29/06/2026" },
     { id: "rondas", titulo: "Rondas de vigilância territorial", cls: "alta", res: "16 rondas", meta: "24 rondas", alc: 67, cat: "Gestão Ambiental e Territorial", atual: "30/06/2026" }
   ];

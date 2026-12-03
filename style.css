@@ -181,7 +181,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--verde); width: 16p
 .r-ks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; margin-top: 22px; }
 .r-k { border: 1px solid var(--borda); background: #F8FAFB; padding: 12px; height: 76px; }
 .r-k b { display: block; font-size: 24px; color: var(--verde-escuro); line-height: 1.3; } .r-k span { color: var(--cinza); font-size: 10px; }
-.r-k.dia { background: #E8F2ED; } .r-k.atencao { background: #FCF5DD; } .r-k.atrasado { background: #FBEDEA; }
+.r-k.cumprida { background: #E8F2ED; } .r-k.andamento { background: #FCF5DD; } .r-k.atrasada { background: #FBEDEA; }
 .r-l { display: grid; grid-template-columns: 228px 90px 90px 80px 1fr; padding: 0 10px; height: 41px; align-items: center; border-bottom: 1px solid var(--borda); font-size: 9.5px; }
 .r-l > span:first-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; padding-right: 10px; }
 .r-l.r-h { background: #E8F2ED; height: 40px; font-weight: 700; font-size: 9px; border: 0; color: var(--verde-escuro); }

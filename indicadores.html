@@ -148,7 +148,6 @@
         <h3>Justificativa de atraso (+60 dias)</h3>
         <p class="jan-obs" id="m-just-txt"></p>
       </section>
-      <section class="jan-sec"><h3>Observações</h3><p class="jan-obs" id="m-obs"></p></section>
       <div class="jan-rod jan-rod-del" id="m-rod">
         <button type="button" class="botao sec" id="m-justificar-btn" hidden>Justificar atraso</button>
         <button type="button" class="botao sec" id="m-inativar">Inativar meta</button>
@@ -437,30 +436,18 @@
     };
 
     var DET = {
-      cobertura: { metaTxt: "Manter 90% da área do território com monitoramento atualizado.", atual: "30/06/2026", resp: "Mariana Tavares · Coordenação de Monitoramento Territorial", prazo: "30/06/2026", cumpridaEm: "",
-        obs: "Cobertura abaixo da meta por dificuldade de acesso a duas áreas durante o período de cheia. A retomada dos registros em campo está prevista para o próximo ciclo." },
-      agua: { metaTxt: "Monitorar os 12 pontos de água do território todos os meses.", atual: "30/06/2026", resp: "Carlos Mendes · Equipe de Recursos Hídricos", prazo: "30/06/2026", cumpridaEm: "30/06/2026",
-        obs: "Meta atingida. Todos os 12 pontos foram monitorados mensalmente, sem pendências." },
-      areas: { metaTxt: "Alcançar 50 hectares de áreas em processo de recuperação.", atual: "29/06/2026", resp: "Juliana Prado · Equipe Ambiental", prazo: "30/06/2026", cumpridaEm: "",
-        obs: "Recuperação abaixo do previsto por atraso na entrega de mudas e período de estiagem. Os 15 hectares restantes estão previstos para o próximo ciclo." },
-      rondas: { metaTxt: "Concluir 24 rondas de vigilância territorial no semestre.", atual: "30/06/2026", resp: "Roberto Alves · Equipe de Proteção Territorial", prazo: "30/06/2026", cumpridaEm: "",
-        obs: "Rondas atrasadas por limitação de equipe e condições climáticas. As 8 rondas pendentes serão reprogramadas com a equipe de proteção territorial." },
-      familias: { metaTxt: "Alcançar 120 famílias produtoras acompanhadas no território.", atual: "28/06/2026", resp: "Patrícia Lima · Equipe de Desenvolvimento Econômico", prazo: "30/06/2026", cumpridaEm: "",
-        obs: "Meta ainda não atingida: 24 famílias aguardam a conclusão do cadastro e da assistência técnica. A inclusão das famílias restantes está prevista para o próximo ciclo." },
-      faturamento: { metaTxt: "Atingir R$ 480 mil em faturamento acumulado até o fim de 2026.", atual: "30/06/2026", resp: "Rafael Nogueira · Associações e Cooperativas Produtivas", prazo: "31/12/2026", cumpridaEm: "",
-        obs: "Faturamento abaixo do ritmo necessário para fechar o ano na meta, por queda na safra e dificuldade de escoamento durante o período de cheia. Está em estudo um novo ponto de venda para o segundo semestre." },
-      saneamento: { metaTxt: "Chegar a 85% dos domicílios com saneamento básico adequado.", atual: "27/06/2026", resp: "Luciana Ferraz · Equipe de Saúde e Saneamento", prazo: "30/06/2026", cumpridaEm: "",
-        obs: "Obras de abastecimento de água concluídas em três comunidades. A comunidade restante depende da liberação de materiais para finalizar a rede." },
-      alunos: { metaTxt: "Manter 300 alunos em formação no território.", atual: "30/06/2026", resp: "Helena Barros · Coordenação de Formação", prazo: "30/06/2026", cumpridaEm: "30/06/2026",
-        obs: "Meta superada com a abertura de turmas extras. Não há pendências para o período." },
-      cursos: { metaTxt: "Oferecer 12 cursos de formação às comunidades no semestre.", atual: "29/06/2026", resp: "Marcos Teixeira · Equipe de Educação e Formação", prazo: "30/06/2026", cumpridaEm: "",
-        obs: "Cursos atrasados por falta de instrutores e pela dificuldade de deslocamento das equipes. Cinco cursos serão reprogramados para o próximo ciclo." },
-      reunioes: { metaTxt: "Realizar 20 reuniões com as comunidades no semestre.", atual: "30/06/2026", resp: "Sônia Oliveira · Equipe de Governança e Articulação", prazo: "30/06/2026", cumpridaEm: "30/06/2026",
-        obs: "Meta superada. As reuniões extras trataram do planejamento das ações do próximo ciclo, e não há pendências." },
-      investimento: { metaTxt: "Alcançar R$ 2,4 milhões em investimentos públicos no território em 2026.", atual: "26/06/2026", resp: "André Cardoso · Articulação de Políticas Públicas", prazo: "31/12/2026", cumpridaEm: "",
-        obs: "Execução um pouco abaixo do esperado para o período, por atraso na liberação de parte dos repasses. A previsão é regularizar a execução no próximo trimestre." },
-      beneficiarios: { metaTxt: "Atender 1.000 pessoas do território com programas e políticas públicas.", atual: "30/06/2026", resp: "Beatriz Souza · Equipe de Acesso a Direitos", prazo: "30/06/2026", cumpridaEm: "30/06/2026",
-        obs: "Meta superada com a ampliação do cadastro em benefícios sociais. Não há pendências." }
+      cobertura: { metaTxt: "Manter 90% da área do território com monitoramento atualizado.", atual: "30/06/2026", resp: "Mariana Tavares · Coordenação de Monitoramento Territorial", prazo: "30/06/2026", cumpridaEm: "" },
+      agua: { metaTxt: "Monitorar os 12 pontos de água do território todos os meses.", atual: "30/06/2026", resp: "Carlos Mendes · Equipe de Recursos Hídricos", prazo: "30/06/2026", cumpridaEm: "30/06/2026" },
+      areas: { metaTxt: "Alcançar 50 hectares de áreas em processo de recuperação.", atual: "29/06/2026", resp: "Juliana Prado · Equipe Ambiental", prazo: "30/06/2026", cumpridaEm: "" },
+      rondas: { metaTxt: "Concluir 24 rondas de vigilância territorial no semestre.", atual: "30/06/2026", resp: "Roberto Alves · Equipe de Proteção Territorial", prazo: "30/06/2026", cumpridaEm: "" },
+      familias: { metaTxt: "Alcançar 120 famílias produtoras acompanhadas no território.", atual: "28/06/2026", resp: "Patrícia Lima · Equipe de Desenvolvimento Econômico", prazo: "30/06/2026", cumpridaEm: "" },
+      faturamento: { metaTxt: "Atingir R$ 480 mil em faturamento acumulado até o fim de 2026.", atual: "30/06/2026", resp: "Rafael Nogueira · Associações e Cooperativas Produtivas", prazo: "31/12/2026", cumpridaEm: "" },
+      saneamento: { metaTxt: "Chegar a 85% dos domicílios com saneamento básico adequado.", atual: "27/06/2026", resp: "Luciana Ferraz · Equipe de Saúde e Saneamento", prazo: "30/06/2026", cumpridaEm: "" },
+      alunos: { metaTxt: "Manter 300 alunos em formação no território.", atual: "30/06/2026", resp: "Helena Barros · Coordenação de Formação", prazo: "30/06/2026", cumpridaEm: "30/06/2026" },
+      cursos: { metaTxt: "Oferecer 12 cursos de formação às comunidades no semestre.", atual: "29/06/2026", resp: "Marcos Teixeira · Equipe de Educação e Formação", prazo: "30/06/2026", cumpridaEm: "" },
+      reunioes: { metaTxt: "Realizar 20 reuniões com as comunidades no semestre.", atual: "30/06/2026", resp: "Sônia Oliveira · Equipe de Governança e Articulação", prazo: "30/06/2026", cumpridaEm: "30/06/2026" },
+      investimento: { metaTxt: "Alcançar R$ 2,4 milhões em investimentos públicos no território em 2026.", atual: "26/06/2026", resp: "André Cardoso · Articulação de Políticas Públicas", prazo: "31/12/2026", cumpridaEm: "" },
+      beneficiarios: { metaTxt: "Atender 1.000 pessoas do território com programas e políticas públicas.", atual: "30/06/2026", resp: "Beatriz Souza · Equipe de Acesso a Direitos", prazo: "30/06/2026", cumpridaEm: "30/06/2026" }
     };
 
     var meses = ["Jan","Fev","Mar","Abr","Mai","Jun"];
@@ -689,7 +676,6 @@
       if (m) {
         return { metaTxt: "Atingir " + fmtU(m.valor, { pre: m.pre, suf: m.suf }) + " · meta cadastrada em " + fmtData(new Date(m.criadaEm)) + (m.reativadaEm ? " e reativada em " + fmtData(new Date(m.reativadaEm)) : "") + ".",
           atual: fmtData(new Date(m.atualizadoEm)), resp: m.resp, prazoRot: "Data limite", prazo: fmtPrazo(m.prazo) || "Não definida",
-          obs: m.realizado > 0 ? "Sem observações registradas." : "Meta recém-cadastrada, ainda sem progresso. Atualize o realizado conforme as ações forem concluídas.",
           manual: m.historico.length > 1 ? m.atualizadoEm : null };
       }
       x = DET[id]; pr = prog[id];
@@ -827,11 +813,11 @@
     // com o território/comunidades de cada um. A tela de Relatórios lê esta lista.
     var CH_REL = "sistid-indicadores-relatorio";
     function publicarIndicadoresRelatorio() {
-      var lista = [], mapa = { cumprida: "dia", media: "atencao", alta: "atrasado" };
+      var lista = [], mapa = { cumprida: "cumprida", media: "andamento", alta: "atrasada" };
       CATS.forEach(function (c) {
         idsDaCat(c).forEach(function (i) {
           var d = E(i), falta = d.metaVal > d.real ? Math.round((d.metaVal - d.real) * 100) / 100 : 0;
-          lista.push({ id: i, cat: c.id, nome: d.titulo, meta: d.meta, res: d.res, alc: d.alc, st: mapa[d.cls] || "atencao",
+          lista.push({ id: i, cat: c.id, nome: d.titulo, meta: d.meta, res: d.res, alc: d.alc, st: mapa[d.cls] || "andamento",
             up: d.atual, nova: !!d.nova, falta: falta ? fmtU(falta, d.un) : "", com: comunidadesDoId(i), prazo: d.prazoIso || "", criada: criadaIsoDe(i) });
         });
       });
@@ -1007,7 +993,7 @@
       t("m-meta", d.meta); t("m-metatxt", x.metaTxt);
       t("m-res", d.res); t("m-restxt", d.alc + " da meta · atualizado em " + x.atual);
       t("m-leg1", d.l1); t("m-leg2", d.l2); t("m-serie", serie(d));
-      t("m-resp", x.resp); t("m-prazo-t", x.prazoRot || "Data limite"); t("m-prazo", d.prazoFmt || x.prazo || "Não definida"); t("m-obs", x.obs);
+      t("m-resp", x.resp); t("m-prazo-t", x.prazoRot || "Data limite"); t("m-prazo", d.prazoFmt || x.prazo || "Não definida");
       var st = document.getElementById("m-status");
       st.className = "badge " + d.cls; st.textContent = "● " + d.st + (d.diasAtraso > 0 ? " (" + d.diasAtraso + " dias)" : "");
 

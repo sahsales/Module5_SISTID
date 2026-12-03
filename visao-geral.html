@@ -135,7 +135,7 @@
   <script>
 // Liga o painel inicial aos dados reais de "Indicadores e metas":
 //  - card "Metas em andamento" (metas em andamento + não iniciadas) e card "Metas cumpridas" (cumpridas de todas as criadas);
-//  - "Alertas e pontos de atenção" (uma linha para cada meta atrasada ou em atenção).
+//  - "Alertas e pontos de atenção" (uma linha para cada meta atrasada ou em andamento).
 // A página de indicadores grava o resumo em localStorage a cada mudança (adicionar, excluir,
 // salvar progresso); aqui ele é lido e exibido. "Em andamento" = meta que ainda não chegou a 100%
 // (inclui as não iniciadas). Sem resumo salvo, ficam os valores que já estão na página.
@@ -158,6 +158,15 @@
     { id: "reunioes", titulo: "Reuniões comunitárias realizadas", cls: "cumprida", cumprida: true, alc: 110, res: "22 reuniões", meta: "20 reuniões", falta: "", resp: "Sônia Oliveira · Equipe de Governança e Articulação", cat: "Governança Territorial", atual: "30/06/2026", criada: "2026-01-01", prazo: "2026-06-30" },
     { id: "beneficiarios", titulo: "Beneficiários", cls: "cumprida", cumprida: true, alc: 115, res: "1.150 pessoas", meta: "1.000 pessoas", falta: "", resp: "Beatriz Souza · Equipe de Acesso a Direitos", cat: "Políticas Públicas", atual: "30/06/2026", criada: "2026-01-01", prazo: "2026-06-30" }
   ];
+  // Status pela mesma regra da tela Indicadores: 100% = Cumprida (cumprida); prazo vencido = Atrasada ("alta"); o resto = Em andamento ("media")
+  var PRAZOS = { faturamento: "2026-12-31", investimento: "2026-12-31" }, PRAZO_PADRAO = "2026-06-30";
+  (function () {
+    var d = new Date(), hoje = d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+    PADRAO_LISTA.forEach(function (m) {
+      m.prazo = PRAZOS[m.id] || PRAZO_PADRAO;
+      if (!m.cumprida) m.cls = m.prazo < hoje ? "alta" : "media";
+    });
+  })();
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   // Perfil sem acesso a Indicadores e metas (Liderança Indígena): os links "Ver" não são nem criados.
   var VER_METAS = !window.SISTID_PERFIS || window.SISTID_PERFIS.pode("indicadores.html");
@@ -193,12 +202,12 @@
     }
     // Card "Metas em andamento": soma das em andamento e das não iniciadas, com o detalhe de cada uma
     a.textContent = r.andamento;
-    // Faixa do card: status do alcance médio das metas (mesma regra dos status: 100% em dia, 70% em atenção, abaixo disso atrasado)
+    // Faixa do card, pelos status das metas: todas cumpridas = verde; alguma Atrasada = vermelho; senão Em andamento = dourado
     var card = document.getElementById("k-metas-card");
     if (card && typeof r.media === "number") {
-      var f = r.total === 0 ? "neutro" : r.media >= 100 ? "ok" : r.media >= 70 ? "atencao" : r.media > 0 ? "atrasado" : "neutro";
+      var f = r.total === 0 ? "neutro" : r.andamento === 0 ? "ok" : r.atrasadas > 0 ? "atrasado" : "atencao";
       card.className = card.className.replace(/\s*faixa-\S+/g, "") + " faixa-" + f;
-      card.title = "Alcance médio das metas: " + r.media + "%";
+      card.title = "Alcance médio das metas: " + r.media + "%" + (r.atrasadas > 0 ? " · " + plural(r.atrasadas, "meta atrasada", "metas atrasadas") : "");
     }
     if (Number.isInteger(r.naoIniciadas) && r.naoIniciadas >= 0 && r.naoIniciadas <= r.andamento) {
       t.textContent = (r.andamento - r.naoIniciadas) + " em andamento · " + r.naoIniciadas + (r.naoIniciadas === 1 ? " não iniciada" : " não iniciadas");
@@ -209,10 +218,10 @@
 
   function linhaAlerta(a) {
     var esq = el("div"), dir = el("div"), link = el("a", "", "Ver alerta →");
-    esq.appendChild(el("b", "", a.titulo + (a.cls === "alta" ? " abaixo da meta" : " requer acompanhamento")));
+    esq.appendChild(el("b", "", a.titulo + (a.cls === "alta" ? " atrasada" : " em andamento")));
     esq.appendChild(el("small", "", a.res + " · meta de " + a.meta + " (" + a.alc + "%) · " + a.cat + " · Responsável: " + a.resp));
     dir.appendChild(document.createTextNode(dataCurta(a.atual)));
-    dir.appendChild(el("span", "badge " + a.cls, a.cls === "alta" ? "● Alta" : "● Média"));
+    dir.appendChild(el("span", "badge " + a.cls, a.cls === "alta" ? "● Atrasada" : "● Em andamento"));
     link.href = "indicadores.html#" + encodeURIComponent(a.id);
     if (VER_METAS) dir.appendChild(link);
     var linha = el("div", "alerta");
@@ -311,18 +320,19 @@
     return base.filter(function (m) { return m && typeof m.id === "string" && window.SISTID_PERIODO.contem(per, m.criada); });
   }
   function resumir(lista) {
-    var total = lista.length, cumpridas = 0, nao = 0, soma = 0, alertas = [], proximas = [];
+    var total = lista.length, cumpridas = 0, nao = 0, atrasadas = 0, soma = 0, alertas = [], proximas = [];
     lista.forEach(function (m) {
       var pc = parseInt(m.alc, 10) || 0;
       soma += Math.min(pc, 100);
       if (m.cumprida) { cumpridas++; return; }
       if (m.naoIniciada) nao++;
+      if (m.cls === "alta") atrasadas++;
       if (m.cls === "alta" || m.cls === "media") alertas.push(m);
       if (pc >= 70 && pc < 100 && m.falta) proximas.push(m);
     });
     alertas.sort(function (a, b) { return (a.cls === b.cls ? 0 : a.cls === "alta" ? -1 : 1) || a.alc - b.alc; });
     proximas.sort(function (a, b) { return b.alc - a.alc; });
-    return { total: total, andamento: total - cumpridas, naoIniciadas: nao, media: total ? Math.round(soma / total) : 0, alertas: alertas, proximas: proximas };
+    return { total: total, andamento: total - cumpridas, naoIniciadas: nao, atrasadas: atrasadas, media: total ? Math.round(soma / total) : 0, alertas: alertas, proximas: proximas };
   }
   function mostrar() {
     var r = resumir(metasDoPeriodo());
