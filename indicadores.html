@@ -468,6 +468,8 @@
     var CATS_FORM = ["gat", "eco", "soc", "gov", "pol"];
     var CH_METAS = "sistid-metas", CH_IND = "sistid-indicadores-novos", CH_PROG = "sistid-progresso", CH_EXC = "sistid-metas-excluidas", CH_INAT = "sistid-metas-inativas", CH_RESUMO = "sistid-resumo-metas", CH_CUMP = "sistid-datas-cumprimento", CH_JUST = "sistid-justificativas-atraso";
     var DIAS_ALERTA_ATRASO = 60;
+    // Justificativa de atraso: só o Gestor vê a janela, o botão, a etiqueta e o texto registrado (Liderança Indígena não)
+    var PODE_JUSTIFICAR = !!(window.SISTID_PERFIS && window.SISTID_PERFIS.podeJustificar());
     var UNIDS = {
       "Número absoluto": { pre: "", suf: "" }, "Percentual (%)": { pre: "", suf: "%" },
       "Valor em reais (R$)": { pre: "R$ ", suf: "" }, "Hectares (ha)": { pre: "", suf: " ha" }
@@ -652,7 +654,7 @@
       pct = pctDe(e.real, d.metaVal);
       s = statusPor(pct, e.prazoIso);
       e.alc = pct + "%"; e.cls = s.cls; e.st = s.st; e.cumprida = s.cumprida; e.diasAtraso = s.diasAtraso;
-      e.precisaJustificar = !e.cumprida && e.diasAtraso >= DIAS_ALERTA_ATRASO;
+      e.precisaJustificar = PODE_JUSTIFICAR && !e.cumprida && e.diasAtraso >= DIAS_ALERTA_ATRASO;
       e.justificativa = justificativas[id] || null;
       return e;
     }
@@ -673,7 +675,7 @@
         labels: h.map(function (x) { return fmtDM(new Date(x.em)); }),
         meta: fmtU(m.valor, u), res: fmtU(m.realizado, u), real: m.realizado, alc: pct + "%",
         cls: s.cls, st: s.st, cumprida: s.cumprida, diasAtraso: s.diasAtraso,
-        precisaJustificar: !s.cumprida && s.diasAtraso >= DIAS_ALERTA_ATRASO,
+        precisaJustificar: PODE_JUSTIFICAR && !s.cumprida && s.diasAtraso >= DIAS_ALERTA_ATRASO,
         justificativa: justificativas[m.id] || null,
         prazoIso: pIso, prazoFmt: fmtPrazo(pIso),
         gt: "Evolução do progresso da meta", l1: "Realizado", l2: "Meta: " + fmtU(m.valor, u), rotMeta: "Meta",
@@ -859,7 +861,7 @@
 
     function abrirQuestionamentoAtraso(id) {
       var d = E(id);
-      if (!d || d.cumprida) return;
+      if (!PODE_JUSTIFICAR || !d || d.cumprida) return;
       idA60Atual = id;
       jaPerguntouSessao[id] = true;
       t("a60-titulo", "Atraso de " + d.diasAtraso + " dias · " + d.titulo);
@@ -1015,7 +1017,7 @@
       var justBtn = document.getElementById("m-justificar-btn");
       justBtn.hidden = !d.precisaJustificar;
       justBtn.textContent = d.justificativa ? "Editar justificativa de atraso" : "Justificar atraso (+60d)";
-      if (d.justificativa) {
+      if (PODE_JUSTIFICAR && d.justificativa) {
         justSec.hidden = false;
         t("m-just-txt", "Motivo: " + d.justificativa.motivo + (d.justificativa.obs ? " · " + d.justificativa.obs : "") + " (registrado em " + fmtData(new Date(d.justificativa.em)) + ").");
       } else {

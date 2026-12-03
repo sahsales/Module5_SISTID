@@ -14,13 +14,14 @@ function pronto(fn) { if (document.readyState === "loading") document.addEventLi
 //  - Gestor do Programa: todas as telas.
 //  - Liderança Indígena: só a Visão geral. As outras telas somem do menu, os links "Ver" somem da Visão geral e das
 //    notificações, e abrir uma tela bloqueada pelo endereço leva de volta à Visão geral.
+// A justificativa de atraso de meta (+60 dias) é exclusiva do Gestor: o campo "justificaAtraso" (true/false) controla isso.
 // Para liberar ou bloquear telas de um perfil, mude o campo "telas" (null = todas) na lista abaixo.
 // Nas telas: SISTID_PERFIS.pode("indicadores.html") diz se o perfil atual pode abrir aquela tela.
 (function () {
   var CH = "sistid-perfil", INICIAL = "gestor", TELAS = ["visao-geral.html", "indicadores.html", "relatorios.html"];
   var LISTA = [
-    { id: "gestor", nome: "Gestor do Programa", sigla: "GE", usuario: "gestor.sistid", telas: null },
-    { id: "lideranca", nome: "Liderança Indígena", sigla: "LI", usuario: "lideranca.sistid", telas: ["visao-geral.html"] }
+    { id: "gestor", nome: "Gestor do Programa", sigla: "GE", usuario: "gestor.sistid", telas: null, justificaAtraso: true },
+    { id: "lideranca", nome: "Liderança Indígena", sigla: "LI", usuario: "lideranca.sistid", telas: ["visao-geral.html"], justificaAtraso: false }
   ];
   function achar(id) { return LISTA.filter(function (p) { return p.id === id; })[0]; }
   function atual() { var id = null; try { id = localStorage.getItem(CH); } catch (e) {} return achar(id) || achar(INICIAL); }
@@ -32,7 +33,8 @@ function pronto(fn) { if (document.readyState === "loading") document.addEventLi
     try { localStorage.setItem(CH, id); } catch (e) { return; }
     location.reload();
   }
-  window.SISTID_PERFIS = { lista: LISTA, atual: atual, pode: pode, trocar: trocar, chave: CH };
+  function podeJustificar() { return atual().justificaAtraso === true; }
+  window.SISTID_PERFIS = { lista: LISTA, atual: atual, pode: pode, podeJustificar: podeJustificar, trocar: trocar, chave: CH };
 
   // Trava: tela bloqueada para o perfil atual (endereço digitado, favorito, botão voltar) volta para a Visão geral
   var aqui = nomeTela(location.pathname);
