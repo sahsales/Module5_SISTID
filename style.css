@@ -496,7 +496,7 @@ body,button,input,select,textarea{font-family:'Google Sans',Arial,sans-serif}bod
 .av-kpi:first-child { border-top: 3px solid #ac6d44; }
 .av-kpi:nth-child(2) { border-top: 3px solid var(--vermelho); }
 .av-kpi:nth-child(3) { border-top: 3px solid #8c5f0e; }
-.av-kpi h3, .av-cena h3 { font-size: 14px; font-weight: 500; margin: 0 0 6px; }
+.av-kpi h3, .av-cena h3, .av-cena h4 { font-size: 14px; font-weight: 500; margin: 0 0 6px; }
 .av-kpi strong { display: block; color: var(--vermelho); font-size: clamp(19px, 2.7vw, 30px); overflow-wrap: anywhere; }
 .av-kpi p, .av-cena figcaption { margin: 5px 0 0; color: var(--cinza); font-size: 12px; }
 .av-grafico { margin: 0 0 20px; }
@@ -512,6 +512,9 @@ body,button,input,select,textarea{font-family:'Google Sans',Arial,sans-serif}bod
 .av-trilho i { position: absolute; height: 100%; border-radius: inherit; background: #ac6d44; }
 .av-barra:last-child .av-trilho i { background: var(--vermelho); }
 .av-cena { margin: 0; min-width: 0; }
+.av-cenas { display: grid; gap: 18px; }
+.av-imagens-territorio .av-par { margin-bottom: 0; }
+.av-imagens-titulo { margin: 0 0 8px; font-size: 17px; color: var(--vermelho); }
 .av-cena img, .av-sem-imagem {
   display: block;
   width: 100%;

@@ -497,7 +497,8 @@
 </template>
 <template id="page-avaliacao">
 <div class="tela m5-avaliacao"><main>
-<div class="cabeca"><div><h1>Avaliação de indicadores e metas</h1><p>Compare os indicadores e as metas cumpridas entre dois períodos no recorte selecionado.</p></div>
+<div class="cabeca"><div><h1>Avaliação de indicadores</h1><p>Compare os indicadores entre dois períodos no recorte selecionado.</p></div>
+<button class="botao" type="button" id="av-exportar">Exportar relatório</button>
 </div>
 <section class="card m5-av-card av-filtros" aria-label="Filtros da avaliação" id="av-filtros">
 <label>Categoria<select name="categoria"></select></label>
@@ -510,7 +511,7 @@
 <section class="card m5-av-card" id="av-imagens" hidden>
 <h2>Imagens do antes e depois</h2>
 <p class="av-contexto" id="av-imagens-nota"></p>
-<div class="av-par" id="av-cenas"></div>
+<div class="av-cenas" id="av-cenas"></div>
 </section>
 <details class="card m5-av-card av-recolhivel" id="av-lancamentos">
 <summary>Histórico de medições lançadas manualmente</summary>
@@ -523,6 +524,7 @@
 <div class="tela m5-avaliacao"><main>
 <div class="cabeca">
 <div><h1>Avaliação dos módulos</h1><p>Compare os registros de cada módulo entre dois semestres.</p></div>
+<button class="botao" type="button" id="av-mod-exportar">Exportar relatório</button>
 </div>
 <section class="card m5-av-card av-filtros av-mod-filtros" id="av-mod-filtros" aria-label="Filtros de avaliação dos módulos">
 <label>Módulo<select name="modulo"></select></label>
