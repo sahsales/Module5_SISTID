@@ -137,8 +137,9 @@ input[type=checkbox], input[type=radio]{accent-color:var(--verde);width:16px;hei
 .r-k.cumprida{background:#F1D5D6;}
 .r-k.andamento{background:#FCE6B8;}
 .r-k.atrasada{background:#F8D4C5;}
-.r-l{display:grid;grid-template-columns:228px 90px 90px 80px 1fr;padding:0 10px;height:41px;align-items:center;border-bottom:1px solid var(--borda);font-size:9.5px;}
+.r-l{display:grid;grid-template-columns:190px 76px 76px 62px 84px 1fr;padding:0 10px;height:41px;align-items:center;border-bottom:1px solid var(--borda);font-size:9.5px;}
 .r-l > span:first-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;padding-right:10px;}
+.r-l > span:nth-child(6){line-height:1.25;}
 .r-l.r-h{background:#F1D5D6;height:40px;font-weight:600;font-size:9px;border:0;color:var(--verde-escuro);}
 .r-nota{color:var(--cinza);font-size:9px;margin-top:10px!important;}
 .rel ul{margin:0;padding-left:16px;font-size:11.5px;}

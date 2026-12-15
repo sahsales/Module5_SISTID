@@ -493,11 +493,11 @@ window.TERRITORIOS = {
 window.DADOS_PERIODO = {
   "2026.1": {
     fontes: [["IBGE", 24], ["INPE", 48], ["INMET", 24], ["MapBiomas", 48], ["FUNAI", 96]],
-    dimensoes: [72, 68, 81, 75, 64, 78]
+    dimensoes: [72, 68, 81, 75, 64]
   },
   "2026.2": {
     fontes: [["IBGE", 20], ["INPE", 60], ["INMET", 30], ["MapBiomas", 50], ["FUNAI", 100]],
-    dimensoes: [75, 71, 83, 77, 69, 80]
+    dimensoes: [75, 71, 83, 77, 69]
   }
 };
 
@@ -505,7 +505,7 @@ window.DADOS_PERIODO = {
   function agregar(per) {
     var sems = per.sems.filter(function (s) { return window.DADOS_PERIODO[s]; }), r, fontes = {}, ordem = [], n = sems.length;
     if (!n) return null;
-    r = { fontes: [], dimensoes: [0, 0, 0, 0, 0, 0] };
+    r = { fontes: [], dimensoes: [0, 0, 0, 0, 0] };
     sems.forEach(function (s) {
       var d = window.DADOS_PERIODO[s];
       d.fontes.forEach(function (f) { if (!(f[0] in fontes)) { fontes[f[0]] = 0; ordem.push(f[0]); } fontes[f[0]] += f[1]; });
@@ -1147,7 +1147,7 @@ function init_visao_geral(){
 
 (function () {
   var NS = "http://www.w3.org/2000/svg", COR = ["#A0191E", "#EB5A23", "#FAAA28", "#656565", "#D9A3A5"];
-  var DIMS = ["Gestão Ambiental e Territorial", "Econômico", "Social, Saúde e Educação", "Governança Territorial", "Políticas Públicas", "Territorial"];
+  var DIMS = ["Gestão Ambiental e Territorial", "Econômico", "Social, Saúde e Educação", "Governança Territorial", "Políticas Públicas"];
   var primeira = true;
   function sv(tag, atr, txt) {
     var e = document.createElementNS(NS, tag), k;
@@ -1207,7 +1207,7 @@ function init_visao_geral(){
 
   function dimensoes(d, per) {
     var pts = d.dimensoes.map(function (v, k) {
-      var a = (-90 + 60 * k) * Math.PI / 180, r = Math.min(Math.max(v, 0), 100) / 100 * 70;
+      var a = (-90 + 72 * k) * Math.PI / 180, r = Math.min(Math.max(v, 0), 100) / 100 * 70;
       return (100 + r * Math.cos(a)).toFixed(1) + "," + (100 + r * Math.sin(a)).toFixed(1);
     }).join(" ");
     porId("radar-poly").setAttribute("points", pts);
@@ -1974,7 +1974,7 @@ function init_indicadores(){
         idsDaCat(c).forEach(function (i) {
           var d = E(i), falta = d.metaVal > d.real ? Math.round((d.metaVal - d.real) * 100) / 100 : 0;
           lista.push({ id: i, cat: c.id, nome: d.titulo, meta: d.meta, res: d.res, alc: d.alc, st: mapa[d.cls] || "andamento",
-            up: d.atual, nova: !!d.nova, falta: falta ? fmtU(falta, d.un) : "", com: comunidadesDoId(i), prazo: d.prazoIso || "", criada: criadaIsoDe(i) });
+            up: d.atual, nova: !!d.nova, falta: falta ? fmtU(falta, d.un) : "", com: comunidadesDoId(i), prazo: d.prazoIso || "", criada: criadaIsoDe(i), nivel: nivelDoIndicador(indicadorDaMeta(i), c.id) });
         });
       });
       gravarLS(CH_REL, lista);
@@ -2790,9 +2790,19 @@ function init_relatorios(){
       i.id = x.id; i.cat = x.cat; i.nome = x.nome; i.meta = x.meta; i.res = x.res; i.alc = x.alc; i.st = x.st; i.up = x.up || i.up || "";
       i.com = Array.isArray(x.com) && x.com.length ? x.com : null;       // null = todos os territórios e comunidades
       i.nova = !!x.nova;
+      if (Object.hasOwn(M5_NIVEIS, x.nivel)) i.nivel = x.nivel;
       i.criada = x.criada || i.criada || "";
       return i;
     });
+  }
+  function nivelPadrao(id) {
+    var codigo = Array.from(String(id || "")).reduce(function (n, letra) { return (Math.imul(n, 31) + letra.codePointAt(0)) >>> 0; }, 0);
+    return String(codigo % 3 + 1);
+  }
+  function nivelInd(i) {
+    if (Object.hasOwn(M5_NIVEIS, i.nivel)) return i.nivel;
+    var aj = m5Ler("sistid-m5-niveis-indicadores", {});
+    return Object.hasOwn(M5_NIVEIS, aj[i.id]) ? aj[i.id] : nivelPadrao(i.id);
   }
   var IND = montarInds();
 
@@ -2826,7 +2836,7 @@ function init_relatorios(){
     var per = SP.achar(cfg.per || "2026.1");
     var cumpridas = m5ContarMetasCumpridas(per, terr, todas ? "" : cfg.com);
     var perTxt = per.longo.charAt(0).toLowerCase() + per.longo.slice(1);
-    var sel = IND.filter(function (i) { return i.cat === cat.id && cfg.ids.indexOf(i.id) > -1; });
+    var sel = IND.filter(function (i) { return i.cat === cat.id && cfg.ids.indexOf(i.id) > -1; }).map(function (i) { return Object.assign({}, i, { nivelTxt: M5_NIVEIS[nivelInd(i)] }); });
     var n = sel.length, c = { cumprida: 0, andamento: 0, atrasada: 0 };
     sel.forEach(function (i) { c[i.st]++; });
     var partes = [];
@@ -2851,14 +2861,14 @@ function init_relatorios(){
       .map(function (k) { return '<div class="r-k ' + k[2] + '"><b>' + k[1] + "</b><span>" + k[0] + "</span></div>"; }).join("");
     function linha(i) {
       var s = ST[i.st];
-      return '<div class="r-l"><span>' + esc(i.nome) + "</span><span>" + esc(i.meta) + "</span><span>" + esc(i.res) + "</span><span>" + esc(i.alc) + '</span><span style="color:' + s[1] + '">' + s[0] + "</span></div>";
+      return '<div class="r-l"><span>' + esc(i.nome) + "</span><span>" + esc(i.meta) + "</span><span>" + esc(i.res) + "</span><span>" + esc(i.alc) + '</span><span style="color:' + s[1] + '">' + s[0] + "</span><span>" + esc(i.nivelTxt || "—") + "</span></div>";
     }
     var B = [];
     B.push({ t: "topo", h: '<div class="r-top"><img src="assets/logo-sistid-vermelha.png" width="6493" height="4094" alt="SISTID — Sistema de Inteligência Socioterritorial das Terras Indígenas Desintrusadas"><em>MONITORAMENTO E AVALIAÇÃO</em></div>' +
       '<p class="r-et">RELATÓRIO ' + (m.per.tudo ? "ANUAL" : "SEMESTRAL") + ' · ' + m.per.ano + '</p><h1>Monitoramento e avaliação territorial.</h1><p class="r-sub">' + esc(m.sub) + "</p>" +
       '<div class="r-met"><span>Emitido em: ' + m.emit + '</span></div><p class="r-com">Comunidades: ' + esc(m.comLinha) + "</p>" +
       "<h2>1. Síntese do período</h2><p>" + m.p1 + "</p>" + (m.p2 ? "<p>" + m.p2 + "</p>" : "") + '<div class="r-ks">' + kp + "</div>" });
-    var cab = '<div class="r-l r-h"><span>Indicador</span><span>Meta</span><span>Resultado</span><span>Alcance¹</span><span>Status</span></div>';
+    var cab = '<div class="r-l r-h"><span>Indicador</span><span>Meta</span><span>Resultado</span><span>Alcance¹</span><span>Status</span><span>Nível</span></div>';
     var tit = function (cont) { return "<h2>2. Resultados dos indicadores de " + esc(m.cat.nome) + (cont ? " (continuação)" : "") + "</h2>" + cab; };
     if (m.sel.length) m.sel.forEach(function (i, k) { B.push({ t: "linha", h: (k ? "" : tit(false)) + linha(i), tit: tit(true) }); });
     else B.push({ t: "linha", h: tit(false) + '<div class="r-l"><span style="color:' + CZ + '">Nenhum indicador selecionado.</span></div>', tit: tit(true) });
@@ -2926,12 +2936,12 @@ function init_relatorios(){
     function tituloTabela(cont) {
       tx(d, "2. Resultados dos indicadores de " + m.cat.nome + (cont ? " (continuação)" : ""), 48, y, 17, G, 1); y += 18;
       rc(d, 48, y, 698, 40, "#F1D5D6");
-      [["Indicador", 58], ["Meta", 286], ["Resultado", 376], ["Alcance¹", 466], ["Status", 546]].forEach(function (h) { tx(d, h[0], h[1], y + 24, 9, G, 1); });
+      [["Indicador", 58], ["Meta", 262], ["Resultado", 340], ["Alcance¹", 418], ["Status", 484], ["Nível", 580]].forEach(function (h) { tx(d, h[0], h[1], y + 24, 9, G, 1); });
       y += 40;
     }
     function nomeEmLinhas(t) {
       d.setFont("helvetica", "normal"); d.setFontSize(9.5 * K);
-      var ls = d.splitTextToSize(String(t), 212 * K);
+      var ls = d.splitTextToSize(String(t), 196 * K);
       if (ls.length > 2) { ls = ls.slice(0, 2); ls[1] = ls[1].replace(/\s*\S{0,3}$/, "") + "…"; }
       return ls;
     }
@@ -2942,8 +2952,11 @@ function init_relatorios(){
       if (y + 41 > LIM_PDF) { novaPagina(); tituloTabela(true); }
       ls = nomeEmLinhas(i.nome);
       ls.forEach(function (l, k) { tx(d, l, 58, ls.length > 1 ? y + 19 + k * 12 : y + 25, 9.5, TX); });
-      tx(d, i.meta, 286, y + 25, 9.5, TX); tx(d, i.res, 376, y + 25, 9.5, TX);
-      tx(d, i.alc, 466, y + 25, 9.5, TX); tx(d, s[0], 546, y + 25, 9.5, s[1]);
+      tx(d, i.meta, 262, y + 25, 9.5, TX); tx(d, i.res, 340, y + 25, 9.5, TX);
+      tx(d, i.alc, 418, y + 25, 9.5, TX); tx(d, s[0], 484, y + 25, 9.5, s[1]);
+      var nv = String(i.nivelTxt || "—").split(" — ");
+      tx(d, nv[0], 580, nv[1] ? y + 19 : y + 25, 9.5, TX);
+      if (nv[1]) tx(d, nv[1], 580, y + 32, 8.5, CZ);
       d.setDrawColor("#DFD4C5"); d.line(48 * K, (y + 41) * K, 746 * K, (y + 41) * K); y += 41;
     });
     if (!m.n) { tx(d, "Nenhum indicador selecionado.", 58, y + 25, 9.5, CZ); y += 41; }
@@ -2966,8 +2979,8 @@ function init_relatorios(){
 
   function csv(m) {
     var L = [["Relatório", "Monitoramento e avaliação territorial"], ["Território", m.terr], ["Categoria", m.cat.nome], ["Comunidades", m.comLinha.replace(/\.$/, "")], ["Período", m.per.longo], [],
-      ["Indicador", "Meta", "Resultado", "Alcance", "Status", "Última atualização"]];
-    m.sel.forEach(function (i) { L.push([i.nome, i.meta, i.res, i.alc, ST[i.st][0], i.up]); });
+      ["Indicador", "Nível", "Meta", "Resultado", "Alcance", "Status", "Última atualização"]];
+    m.sel.forEach(function (i) { L.push([i.nome, i.nivelTxt || "", i.meta, i.res, i.alc, ST[i.st][0], i.up]); });
     var txt = L.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
     return new Blob(["\ufeff" + txt], { type: "text/csv;charset=utf-8" });
   }
@@ -3598,7 +3611,7 @@ function init_avaliacao() {
   }));
   const catalogo = [metasCumpridas, ...exemplos, ...prontas];
   filtros.categoria.add(new Option("Todas as categorias", ""));
-  const categorias = M5_CATEGORIAS.map(c => ({ ...c, nome: c.id === "gat" ? "Gestão Ecológica e Ambiental" : c.nome }));
+  const categorias = M5_CATEGORIAS.map(c => ({ ...c, nome: c.id === "gat" ? "Gestão Ambiental e Territorial" : c.nome }));
   categorias.forEach(c => filtros.categoria.add(new Option(c.nome, c.id)));
   filtros.territorio.add(new Option("Todos os territórios", ""));
   Object.keys(territorios).forEach(t => filtros.territorio.add(new Option(t, t)));
