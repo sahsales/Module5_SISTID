@@ -582,128 +582,9 @@ function pronto(fn) { if (document.readyState === "loading") document.addEventLi
 })();
 
 (function () {
-  var A4 = { w: 595.28, h: 841.89 }, ESCALA = 2, RODAPE = 30, TOPO_PAG = 20, FUNDO = "#FAF0E1";
-  var TIPOS = { "resumo-visao-geral": { arquivo: "resumo-visao-geral", titulo: "Resumo · Visão geral" } };
-  var timer;
-
-  function p2(n) { return (n < 10 ? "0" : "") + n; }
-  function dataHora(d) { return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear() + " · " + p2(d.getHours()) + ":" + p2(d.getMinutes()); }
-  function dataArq(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
-
-  function toast(texto) {
-    var t = document.getElementById("toast-exportar");
-    if (!t) {
-      t = document.createElement("div");
-      t.id = "toast-exportar"; t.className = "toast"; t.hidden = true; t.setAttribute("role", "status"); t.setAttribute("data-sem-print", "");
-      t.innerHTML = '<span></span><button type="button" aria-label="Fechar">✕</button>';
-      t.querySelector("button").addEventListener("click", function () { t.hidden = true; });
-      document.body.appendChild(t);
-    }
-    t.querySelector("span").textContent = texto; t.hidden = false;
-    clearTimeout(timer); timer = setTimeout(function () { t.hidden = true; }, 4000);
-  }
-
-  function medir(raiz, geradoEm) {
-    var cab = raiz.querySelector(".so-print"), ocultos = [].slice.call(raiz.querySelectorAll("[data-sem-print]")), antes = [];
-    [].forEach.call(raiz.querySelectorAll("[data-gerado]"), function (e) { e.textContent = (window.SISTID_RESUMO_PERIODO ? window.SISTID_RESUMO_PERIODO + " · " : "") + "Gerado em " + geradoEm; });
-    if (cab) cab.classList.add("on");
-    ocultos.forEach(function (e) { antes.push(e.style.display); e.style.display = "none"; });
-    var r0 = raiz.getBoundingClientRect(), blocos = [];
-    [].forEach.call(raiz.querySelectorAll(".so-print, .cabeca, .card"), function (e) {
-      var r = e.getBoundingClientRect();
-      if (r.height > 0) blocos.push({ a: r.top - r0.top, b: r.bottom - r0.top });
-    });
-    if (cab) cab.classList.remove("on");
-    ocultos.forEach(function (e, i) { e.style.display = antes[i]; });
-    return { alt: r0.height, blocos: blocos };
-  }
-
-  function cortes(total, capPrimeira, capDemais, blocos) {
-    var cs = [0], ini = 0, cap = capPrimeira;
-    while (total - ini > cap + 1) {
-      var lim = ini + cap, corte = lim, mexeu = true, voltas = 0;
-      while (mexeu && voltas++ < 50) {
-        mexeu = false;
-        blocos.forEach(function (b) { if (b.a > ini && b.a < corte - 1 && b.b > corte + 1) { corte = b.a; mexeu = true; } });
-      }
-      if (corte - ini < cap * 0.3) corte = lim; // bloco maior que a página: corta no limite
-      cs.push(corte); ini = corte; cap = capDemais;
-    }
-    cs.push(total);
-    return cs;
-  }
-
-  function embutirTextosSvg(clone) {
-    var vivos = document.querySelectorAll("svg text"), copias = clone.querySelectorAll("svg text");
-    [].forEach.call(vivos, function (v, i) {
-      var c = copias[i]; if (!c) return;
-      var cs = getComputedStyle(v);
-      ["font-family", "font-size", "font-weight", "fill", "text-anchor"].forEach(function (k) { c.style.setProperty(k, cs.getPropertyValue(k)); });
-    });
-  }
-
-  function montarPdf(canvas, dados, titulo, geradoEm) {
-    var d = new window.jspdf.jsPDF({ unit: "pt", format: "a4" }), W = A4.w, H = A4.h;
-    var ptPx = W / canvas.width, f = canvas.height / dados.alt;
-    var blocos = dados.blocos.map(function (b) { return { a: b.a * f, b: b.b * f }; });
-    var cs = cortes(canvas.height, (H - RODAPE) / ptPx, (H - TOPO_PAG - RODAPE) / ptPx, blocos), N = cs.length - 1;
-    d.setProperties({ title: titulo + " · SISTID", subject: "Monitoramento e Avaliação · Módulo 5" });
-    for (var i = 0; i < N; i++) {
-      var sy = Math.round(cs[i]), sh = Math.round(cs[i + 1]) - sy;
-      if (sh < 1) continue;
-      var fatia = document.createElement("canvas"); fatia.width = canvas.width; fatia.height = sh;
-      fatia.getContext("2d").drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
-      if (i > 0) d.addPage();
-      d.setFillColor(FUNDO); d.rect(0, 0, W, H, "F");
-      d.addImage(fatia.toDataURL("image/jpeg", 0.92), "JPEG", 0, i ? TOPO_PAG : 0, W, sh * ptPx, undefined, "FAST");
-      d.setFont("helvetica", "normal"); d.setFontSize(8); d.setTextColor("#656565");
-      d.text("SISTID · Monitoramento e Avaliação · " + titulo, 24, H - 14);
-      d.text("Página " + (i + 1) + " de " + N, W - 24, H - 14, { align: "right" });
-    }
-    return d.output("blob");
-  }
-
-  function salvar(blob, nome) {
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-  }
-
-  function exportar(btn, tipo) {
-    if (btn.disabled) return;
-    if (!window.html2canvas || !window.jspdf) { toast("Não foi possível carregar o gerador de PDF. Verifique a conexão."); return; }
-    var raiz = document.querySelector(".tela main"); if (!raiz) return;
-    var rotulo = btn.textContent, y0 = window.pageYOffset, agora = new Date(), geradoEm = dataHora(agora), dados;
-    btn.disabled = true; btn.textContent = "Gerando PDF…";
-    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () {
-      window.scrollTo(0, 0);
-      [].forEach.call(raiz.querySelectorAll("svg[data-anim]"), function (s) { if (window.concluirGrafico) window.concluirGrafico(s); });
-      dados = medir(raiz, geradoEm);
-      return window.html2canvas(raiz, {
-        scale: ESCALA, backgroundColor: FUNDO, useCORS: true, logging: false,
-        ignoreElements: function (e) { return e.hasAttribute && e.hasAttribute("data-sem-print"); },
-        onclone: function (c) {
-          var cab = c.querySelector(".so-print"); if (cab) cab.classList.add("on");
-          var st = c.createElement("style");
-          st.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}"; // barras já no tamanho final
-          c.head.appendChild(st);
-          embutirTextosSvg(c);
-        }
-      });
-    }).then(function (canvas) {
-      salvar(montarPdf(canvas, dados, tipo.titulo, geradoEm), tipo.arquivo + "-" + dataArq(agora) + ".pdf");
-      toast("Resumo exportado em PDF.");
-    }).catch(function () {
-      toast("Não foi possível gerar o PDF. Tente novamente.");
-    }).then(function () {
-      btn.disabled = false; btn.textContent = rotulo; window.scrollTo(0, y0);
-    });
-  }
-
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-exportar]");
-    var tipo = b && TIPOS[b.getAttribute("data-exportar")];
-    if (tipo) { e.preventDefault(); exportar(b, tipo); }
+    if (b && b.getAttribute("data-exportar") === "resumo-visao-geral" && !b.disabled) { e.preventDefault(); window.m5ExportarVisaoGeral(); }
   });
 })();
 
@@ -1165,6 +1046,7 @@ function init_visao_geral(){
   function animar(svg) { if (!primeira && window.animarGrafico) window.animarGrafico(svg); }
 
   function evolucao(d, per) {
+    window.M5_VG_EVO = arguments[0];
     var svg = porId("evo-svg"), n = d.exec.length, max = Math.max.apply(null, d.exec.concat(d.meta)), topo = Math.max(4, Math.ceil(max / 4) * 4), i;
     var passo = n > 1 ? 500 / (n - 1) : 0;
     function x(k) { return n===1?290:40+k*passo; }
@@ -3336,7 +3218,7 @@ function m5ResumoPdf(cfg) {
   tx("MONITORAMENTO E AVALIAÇÃO", L + W, 34 + logoA / 2 + 4, 10, G, 1, "right");
   rc(L, 34 + logoA + 8, W, 2, G);
   y = 34 + logoA + 40;
-  tx("RESUMO EXPORTADO DA TELA", L, y, 10, OU); y += 30;
+  tx(cfg.etiqueta || "RESUMO EXPORTADO DA TELA", L, y, 10, OU); y += 30;
   linhas(cfg.titulo, W, 26, true).forEach(l => { tx(l, L, y, 26, G, 1); y += 32; });
   tx("Emitido em: " + cfg.emitido, L, y + 2, 10, TX); y += 26;
 
@@ -3377,7 +3259,7 @@ function m5ResumoPdf(cfg) {
   const desenho = {
     h2(b) {
       const ls = linhas(b.txt, W, 16, true);
-      garantir(ls.length * 22 + 60);
+      garantir(ls.length * 22 + 60 + (b.reserva || 0));
       y += 14;
       ls.forEach(l => { tx(l, L, y + 15, 16, G, 1); y += 22; });
       y += 4;
@@ -3541,7 +3423,7 @@ function m5ResumoPdf(cfg) {
   for (let p = 1; p <= total; p++) {
     d.setPage(p);
     traco(L, 1086, L + W, 1086, BORDA);
-    tx("SISTID · " + cfg.titulo + " · Resumo exportado em " + cfg.emitido, L, 1104, 9, CZ);
+    tx("SISTID · " + cfg.titulo + " · " + (cfg.rodape || "Resumo exportado em") + " " + cfg.emitido, L, 1104, 9, CZ);
     tx("Página " + p + " de " + total, L + W, 1104, 9, CZ, 0, "right");
   }
   return { pdf: d, imagensFalharam };
@@ -3555,21 +3437,98 @@ function m5ExportarResumo(cfg) {
   try {
     const agora = new Date();
     const emitido = agora.toLocaleDateString("pt-BR") + " " + agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    const { pdf, imagensFalharam } = m5ResumoPdf({ titulo: cfg.titulo, emitido, filtros: cfg.filtros(), blocos: cfg.blocos() });
+    const { pdf, imagensFalharam } = m5ResumoPdf({ titulo: cfg.titulo, emitido, filtros: cfg.filtros(), blocos: cfg.blocos(), etiqueta: cfg.etiqueta, rodape: cfg.rodape });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(pdf.output("blob"));
     a.download = cfg.arquivo + "-" + m5DataLocalISO(agora) + ".pdf";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    window.m5Log?.("Resumo exportado", cfg.titulo);
+    window.m5Log?.(cfg.etiqueta ? "Relatório exportado" : "Resumo exportado", cfg.titulo);
     window.m5Toast("Relatório exportado", imagensFalharam
       ? "PDF baixado, mas as imagens não puderam ser incorporadas (abra o sistema por um servidor local)."
-      : "O resumo da tela foi baixado em PDF.");
+      : (cfg.etiqueta ? "O relatório foi baixado em PDF." : "O resumo da tela foi baixado em PDF."));
   } catch (e) {
     console.error(e);
     window.m5Toast("Não foi possível exportar", "Ocorreu um erro ao gerar o PDF.");
   }
 }
+
+function m5ExportarVisaoGeral() {
+  m5ExportarResumo({
+    titulo: "Visão geral",
+    arquivo: "relatorio-visao-geral",
+    etiqueta: "RELATÓRIO · VISÃO GERAL",
+    rodape: "Relatório emitido em",
+    filtros: () => [
+      ["Território", m5FiltroTexto(document.getElementById("f-territorio"))],
+      ["Comunidades", m5FiltroTexto(document.getElementById("f-comunidade"))],
+      ["Período", m5FiltroTexto(document.getElementById("f-periodo"))]
+    ],
+    blocos: () => {
+      const t = m5ResumoTexto, ts = x => String(x || "").replace(/\s+/g, " ").trim(), blocos = [], q = (sel, raiz) => [...(raiz || document).querySelectorAll(sel)];
+      const vazio = id => !!document.querySelector("#" + id + " [data-vazio]:not([hidden])");
+      const semSeta = el => { const c = el.cloneNode(true); c.querySelectorAll("a").forEach(a => a.remove()); return t(c).replace(/●/g, "").replace(/\s+/g, " ").replace(/\s*·\s*$/, "").trim(); };
+
+      blocos.push({ t: "h2", txt: "Indicadores gerais" });
+      blocos.push({ t: "kpis", itens: q(".kpis .kpi").map(k => ({ titulo: t(k.querySelector("small")), valor: t(k.querySelector("strong")), nota: t(k.querySelector("span")) })) });
+
+      blocos.push({ t: "h2", txt: "Evolução das metas cumpridas", reserva: 150 });
+      const evo = window.M5_VG_EVO;
+      if (vazio("card-evolucao") || !evo) blocos.push({ t: "p", txt: "Sem dados registrados neste período." });
+      else {
+        blocos.push({ t: "p", txt: t(document.getElementById("evo-leg")) });
+        blocos.push({ t: "tabela", titulo: "Metas por mês", colunas: ["Mês", "Metas cumpridas", "Metas com prazo no mês"],
+          grupos: [{ nome: "Registro mensal", linhas: evo.meses.map((m, i) => ({ nome: m.charAt(0).toUpperCase() + m.slice(1), celulas: [{ v: String(evo.exec[i]) }, { v: String(evo.meta[i]) }] })) }] });
+      }
+
+      blocos.push({ t: "h2", txt: t(document.getElementById("comparacao-titulo")), reserva: 150 });
+      blocos.push({ t: "p", txt: t(document.getElementById("comparacao-leg")) });
+      const comp = q("#comparacao .barra");
+      if (comp.length) blocos.push({ t: "tabela", titulo: /comunidades/i.test(t(document.getElementById("comparacao-titulo"))) ? "Metas cumpridas por comunidade" : "Metas cumpridas por território", colunas: [/comunidades/i.test(t(document.getElementById("comparacao-titulo"))) ? "Comunidade" : "Território", "Metas cumpridas"],
+        grupos: [{ nome: "Metas cumpridas no período", linhas: comp.map(l => ({ nome: t(l.querySelector("span")), celulas: [{ v: t(l.querySelector("b")) }] })) }] });
+      blocos.push({ t: "p", txt: t(document.getElementById("comparacao-total")) });
+
+      blocos.push({ t: "h2", txt: "Fontes de dados", reserva: 150 });
+      if (vazio("card-fontes")) blocos.push({ t: "p", txt: "Sem dados registrados neste período." });
+      else {
+        blocos.push({ t: "p", txt: t(document.getElementById("fontes-leg")) });
+        blocos.push({ t: "tabela", titulo: "Registros validados por fonte", colunas: ["Fonte", "Registros validados", "Participação"],
+          grupos: [{ nome: "Origem dos registros", linhas: q("#fontes-lista > p").map(p => {
+            const sp = p.querySelector("span"), pequeno = sp.querySelector("small");
+            return { nome: ts([...sp.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("")), celulas: [{ v: t(pequeno).replace(/\s*registros$/, "") }, { v: t(p.querySelector("b")) }] };
+          }) }] });
+      }
+
+      blocos.push({ t: "h2", txt: "Desempenho por dimensão", reserva: 150 });
+      if (vazio("card-dimensoes")) blocos.push({ t: "p", txt: "Sem dados registrados neste período." });
+      else {
+        blocos.push({ t: "p", txt: t(document.getElementById("dim-leg")) });
+        blocos.push({ t: "tabela", titulo: "Índice por dimensão", colunas: ["Dimensão", "Índice (0 a 100)"],
+          grupos: [{ nome: "Índice sintético", linhas: q("#dim-lista p").map(p => ({ nome: ts([...p.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("")), celulas: [{ v: t(p.querySelector("b")) }] })) }] });
+      }
+
+      const listaExtra = (titulo, legId, boxId, colunas, grupo, tituloTab) => {
+        blocos.push({ t: "h2", txt: titulo, reserva: 150 });
+        blocos.push({ t: "p", txt: t(document.getElementById(legId)) });
+        const linhas = [], notas = [];
+        q("#" + boxId + " .alerta").forEach(a => {
+          const esq = a.children[0], dir = a.children[1], b = esq && esq.querySelector("b");
+          if (b) linhas.push({ nome: t(b), celulas: [{ v: dir ? semSeta(dir) : "", nota: t(esq.querySelector("small")) }] });
+          else notas.push({ t: "p", txt: semSeta(a) });
+        });
+        if (linhas.length) blocos.push({ t: "tabela", titulo: tituloTab, colunas: colunas, grupos: [{ nome: grupo, linhas: linhas }] });
+        notas.forEach(n => blocos.push(n));
+      };
+      listaExtra("Metas sem atualização", "parados-leg", "parados-lista", ["Meta", "Situação"], "Alertas abertos sem atualização", "Alertas abertos");
+      listaExtra("Metas próximas do cumprimento", "proximas-leg", "proximas-lista", ["Meta", "Alcance"], "Metas acima de 70% e abaixo de 100%", "Metas entre 70% e 99% do alcance");
+
+      const nota = t(document.getElementById("scope-note"));
+      if (nota) blocos.push({ t: "p", txt: nota });
+      return blocos;
+    }
+  });
+}
+window.m5ExportarVisaoGeral = m5ExportarVisaoGeral;
 
 function m5FiltroTexto(select) {
   return (select.selectedOptions[0]?.textContent || "").trim();
