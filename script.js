@@ -2867,7 +2867,7 @@ function init_relatorios(){
     return new Blob(["\ufeff" + txt], { type: "text/csv;charset=utf-8" });
   }
 
-  function arquivo(cfg) { var m = modelo(cfg); return cfg.fmt === "csv" ? csv(m) : pdf(m).output("blob"); }
+  function arquivo(cfg) { if (cfg.resumo) return m5ResumoPdf(cfg.resumo).pdf.output("blob"); var m = modelo(cfg); return cfg.fmt === "csv" ? csv(m) : pdf(m).output("blob"); }
   function salvar(blob, nome) {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
@@ -2876,7 +2876,7 @@ function init_relatorios(){
   function baixar(cfg) {
     try {
     if (cfg.fmt === "pdf" && !window.jspdf) { toast("Não foi possível carregar o gerador de PDF. Verifique a conexão."); return false; }
-    salvar(arquivo(cfg), "relatorio-sistid-" + (cfg.num || "mon").toLowerCase() + "." + cfg.fmt); window.m5Log("Relatório exportado",cfg.num);return true; }catch(e){toast("Não foi possível gerar o arquivo.");return false;}
+    salvar(arquivo(cfg), cfg.nomeArquivo || "relatorio-sistid-" + (cfg.num || "mon").toLowerCase() + "." + cfg.fmt); window.m5Log("Relatório exportado",cfg.num || cfg.resumo?.titulo);return true; }catch(e){toast("Não foi possível gerar o arquivo.");return false;}
   }
 
   function lerCfg() {
@@ -3437,12 +3437,25 @@ function m5ExportarResumo(cfg) {
   try {
     const agora = new Date();
     const emitido = agora.toLocaleDateString("pt-BR") + " " + agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    const { pdf, imagensFalharam } = m5ResumoPdf({ titulo: cfg.titulo, emitido, filtros: cfg.filtros(), blocos: cfg.blocos(), etiqueta: cfg.etiqueta, rodape: cfg.rodape });
+    const resumo = { titulo: cfg.titulo, emitido, filtros: cfg.filtros(), blocos: cfg.blocos(), etiqueta: cfg.etiqueta, rodape: cfg.rodape };
+    const { pdf, imagensFalharam } = m5ResumoPdf(resumo);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(pdf.output("blob"));
     a.download = cfg.arquivo + "-" + m5DataLocalISO(agora) + ".pdf";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    try {
+      const historico = JSON.parse(localStorage.getItem("sistid-historico")) || [];
+      const periodo = resumo.filtros.filter(([rotulo]) => rotulo.startsWith("Período")).map(([, valor]) => valor).join(" a ");
+      const local = resumo.filtros.find(([rotulo]) => rotulo === "Território" || rotulo === "Módulo");
+      const texto = valor => String(valor).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      historico.unshift({
+        nome: resumo.titulo, sub: texto(local[1]), per: texto(periodo),
+        data: agora.toLocaleDateString("pt-BR"), fmt: "pdf",
+        cfg: { fmt: "pdf", nomeArquivo: a.download, resumo }
+      });
+      localStorage.setItem("sistid-historico", JSON.stringify(historico));
+    } catch (erro) { console.error(erro); }
     window.m5Log?.(cfg.etiqueta ? "Relatório exportado" : "Resumo exportado", cfg.titulo);
     window.m5Toast("Relatório exportado", imagensFalharam
       ? "PDF baixado, mas as imagens não puderam ser incorporadas (abra o sistema por um servidor local)."
